@@ -1,0 +1,3 @@
+-- Destroza QoL - Myslot core (load on demand): namespace for the Myslot files
+local _, ns = ...
+ns.Myslot = {}

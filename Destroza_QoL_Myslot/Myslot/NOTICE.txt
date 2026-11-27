@@ -1,0 +1,10 @@
+The files in this folder are taken from Myslot v6.3.2 by Boshi Lian
+(farmer1992@gmail.com), https://github.com/tg123/myslot, licensed under the
+Apache License 2.0 (see LICENSE). base64.lua is LGPL2 (Alex Kloss), see its header.
+
+Changes for Destroza QoL: the files use the namespace table select(2, ...).Myslot
+instead of the addon table, popup names start with DQOL_, chat-link sharing
+starts when this addon loads, only when the Myslot addon itself is not loaded,
+and the version line works without Myslot installed. Myslot's own
+window (gui.lua) and options panel (options.lua) are replaced by Destroza QoL's
+pages (MyslotUI.lua, MyslotData.lua).

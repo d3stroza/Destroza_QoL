@@ -1,0 +1,3 @@
+-- Destroza QoL - namespace for the embedded Myslot core (loaded before it)
+local _, ns = ...
+ns.Myslot = {}
