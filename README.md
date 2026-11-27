@@ -1,20 +1,20 @@
 # Destroza QoL
 
-Viele kleine Komfort-Funktionen für **WoW Forever**, alles im Fenster einstellbar (Minimap-Button):
-Auto-Invite aus Whispers, Auto-Rolle, Fast Loot, Junk Bridge, Bag Worth, Gold Icons, Myslot (Aktionsleisten/Makros/Keybinds exportieren), Character Setup, XP per Pull fürs AoE-Grinden, Profession-Cooldowns von Charakteren ausblenden, BG-Todes-Sound stummschalten u. v. m.
+Lots of small quality-of-life features for **WoW Forever**, all configurable in the window (minimap button):
+Auto-Invite from whispers, Auto Role, Fast Loot, Junk Bridge, Bag Worth, Gold Icons, Myslot (export action bars/macros/key bindings), Character Setup, XP per Pull for AoE grinding, hiding profession cooldowns of selected characters, muting the BG death sound, and more.
 
-Das Release enthält zwei Ordner: **Destroza_QoL** und **Destroza_QoL_Myslot** (wird nur bei Bedarf geladen – beide aktiviert lassen).
+The release contains two folders: **Destroza_QoL** and **Destroza_QoL_Myslot** (only loaded when needed – keep both enabled).
 
-Myslot-Kern: Boshi Lian, Apache License 2.0 (siehe `Destroza_QoL_Myslot/Myslot/LICENSE`).
+Myslot core: Boshi Lian, Apache License 2.0 (see `Destroza_QoL_Myslot/Myslot/LICENSE`).
 
 ## Installation
 
-**Mit WowUp (empfohlen, Updates kommen automatisch):**
-1. In WowUp **Get Addons** öffnen und oben **Install from URL** wählen.
-2. `https://github.com/d3stroza/Destroza_QoL` eintragen und installieren.
-3. Neue Versionen zeigt WowUp dann wie jedes andere Addon zum Updaten an.
+**With WowUp (recommended, updates arrive automatically):**
+1. In WowUp, open **Get Addons** and choose **Install from URL** at the top.
+2. Enter `https://github.com/d3stroza/Destroza_QoL` and install.
+3. WowUp then shows new versions for updating like any other addon.
 
-**Von Hand:** Unter **Releases** (rechts auf dieser Seite) die neueste ZIP laden und den Inhalt nach `World of Warcraft/_forever_/Interface/AddOns/` entpacken.
+**Manually:** Download the latest ZIP under **Releases** (on the right side of this page) and extract its contents to `World of Warcraft/_forever_/Interface/AddOns/`.
 
-## Patchnotes
-Alle Änderungen stehen in [CHANGELOG.md](CHANGELOG.md) und bei jedem Release.
+## Patch notes
+All changes are listed in [CHANGELOG.md](CHANGELOG.md) and with every release.
