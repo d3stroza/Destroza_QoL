@@ -15,3 +15,6 @@ Myslot-Kern: Boshi Lian, Apache License 2.0 (siehe `Destroza_QoL_Myslot/Myslot/L
 3. Neue Versionen zeigt WowUp dann wie jedes andere Addon zum Updaten an.
 
 **Von Hand:** Unter **Releases** (rechts auf dieser Seite) die neueste ZIP laden und den Inhalt nach `World of Warcraft/_forever_/Interface/AddOns/` entpacken.
+
+## Patchnotes
+Alle Änderungen stehen in [CHANGELOG.md](CHANGELOG.md) und bei jedem Release.
