@@ -63,7 +63,7 @@ local DEFAULTS = {
     dpsSwap = { enabled = true }, -- EllesmereUI damage meter: Current in combat, Overall out of it
     bgDeath = { mute = true },    -- EllesmereUI group death sound: silent in battlegrounds
     profCd = { hide = {} },       -- Naowh profession cooldowns: characters never shown
-    pullXP = { enabled = true, locked = false }, -- XP per Pull / Pulls to level texts (pos = where moved to)
+    pullXP = { enabled = true, locked = false, mobs = true }, -- XP per Pull / Pulls / Mobs to level texts (pos = where moved to)
     minimap = { hide = false, minimapPos = 200 },
     page = "general",
 }

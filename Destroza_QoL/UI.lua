@@ -167,10 +167,15 @@ local function BuildGeneral(page)
         .. "and how many such pulls are left to the next level. Hidden at max level.")
     L2.Check("Unlocked: drag the texts to move them", function() return not ns.db.pullXP.locked end,
         function(v) ns.db.pullXP.locked = not v; if ns.PullXP then ns.PullXP.ApplyLock() end end,
-        "Unlocked: a faint frame shows around the texts and you can drag them. Locked: clicks go through.", 16)
+        "Unlocked: a faint frame and a padlock show around the texts and you can drag them. "
+        .. "Click the padlock to lock them. Locked: clicks go through.", 16)
+    L2.Check("Show Mobs to level", function() return ns.db.pullXP.mobs end,
+        function(v) ns.db.pullXP.mobs = v; if ns.PullXP then ns.PullXP.Paint() end end,
+        "A third line: how many mobs are left to the next level, from the average XP of your last "
+        .. "20 killed mobs (quest XP does not count).", 16)
     local pxReset = W.Button(col2, "Reset pulls", 90, 20, function()
         if ns.PullXP then ns.PullXP.ResetPulls() end
-    end, "Forget the recorded pulls, e.g. after switching to another spot.")
+    end, "Forget the recorded pulls and mobs, e.g. after switching to another spot.")
     pxReset:SetPoint("TOPLEFT", 28, L2.Y())
     local pxPos = W.Button(col2, "Reset position", 100, 20, function()
         if ns.PullXP then ns.PullXP.ResetPos() end
