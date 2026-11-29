@@ -225,7 +225,7 @@ function ns.pageBuilders.myslot(page)
             it.w:SetShown(show)
             if show then
                 it.w:ClearAllPoints()
-                it.w:SetPoint("TOPLEFT", right, "TOPLEFT", 12 + it.indent, y)
+                it.w:SetPoint("TOPLEFT", right, "TOPLEFT", 12 + (it.indent or 0), y)
                 if it.stretch then it.w:SetPoint("RIGHT", right, "RIGHT", -10, 0) end
                 y = y - it.h
             end
@@ -250,29 +250,42 @@ function ns.pageBuilders.myslot(page)
         Reflow()
         page:Refresh()
     end
-    -- a switch for a whole group, with a +/- to fold its parts out
+    -- fold arrow: points right when closed, down when open
+    local CHEV = "Interface\\AddOns\\Destroza_QoL\\Media\\chevron-"
+    local function Chevron(parent, key, size)
+        local b = CreateFrame("Button", nil, parent)
+        b:SetSize(size + 6, size + 6)
+        b.tex = b:CreateTexture(nil, "ARTWORK")
+        b.tex:SetSize(size, size)
+        b.tex:SetPoint("CENTER")
+        function b:Paint(hover)
+            local r, g, bl = W.Accent()
+            self.tex:SetTexture(CHEV .. (open[key] and "down" or "right"))
+            if hover then self.tex:SetVertexColor(1, 1, 1, 1) else self.tex:SetVertexColor(r, g, bl, 1) end
+        end
+        b:SetScript("OnClick", function() Toggle(key) end)
+        b:SetScript("OnEnter", function(self)
+            self:Paint(true)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(open[key] and "Hide the single parts" or "Show the single parts", 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function(self) self:Paint(false); GameTooltip:Hide() end)
+        widgets[#widgets + 1] = { Update = function() b:Paint(false) end }
+        b:Paint(false)
+        return b
+    end
+    -- a switch for a whole group, with an arrow next to it to fold its parts out
     local function Group(key, label, parts, tip)
         local c = Check(label,
             function() for _, p in ipairs(parts) do if p.get() then return true end end return false end,
             function(v) for _, p in ipairs(parts) do p.set(v) end; page:Refresh() end,
-            (tip and (tip .. " ") or "") .. "Click +/- for the single parts.")
-        local b = CreateFrame("Button", nil, c)
-        b:SetSize(14, 18)
-        b:SetPoint("LEFT", c, "LEFT", 0, 0)
-        b.text = W.Text(b, 13, 1)
-        b.text:SetPoint("CENTER")
-        b:SetScript("OnClick", function() Toggle(key) end)
-        b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1, 1) end)
-        b:SetScript("OnLeave", function(self) self:GetParent().arrowPaint() end)
-        c.label:SetPoint("LEFT", c, "LEFT", 18, 0)
-        function c.arrowPaint()
-            local r, g, bl = W.Accent()
-            b.text:SetText(open[key] and "-" or "+")
-            b.text:SetTextColor(r, g, bl, 1)
-        end
-        hooksecurefunc(c, "Update", function() c.arrowPaint() end)
+            (tip and (tip .. " ") or "") .. "The arrow next to the switch shows the single parts.")
+        local b = Chevron(c, key, 12)
+        b:SetPoint("RIGHT", c.switch, "LEFT", -4, 0)
+        c.label:SetPoint("RIGHT", b, "LEFT", -2, 0)
         for _, p in ipairs(parts) do
-            Check(p.label, p.get, function(v) p.set(v); page:Refresh() end, p.tip, 18, key)
+            Check(p.label, p.get, function(v) p.set(v); page:Refresh() end, p.tip, 14, key)
         end
         return c
     end
@@ -305,11 +318,9 @@ function ns.pageBuilders.myslot(page)
     adv.text = W.Text(adv, 10, 0.8)
     adv.text:SetPoint("LEFT", 6, 0)
     adv.text:SetText("ADVANCED")
-    adv.arrow = W.Text(adv, 12, 1)
-    adv.arrow:SetPoint("RIGHT", -6, 0)
     adv:SetScript("OnClick", function() Toggle("adv") end)
     W.Tip(adv, "Advanced", "Import options and removing everything at once. Usually not needed.")
-    items[#items + 1] = { w = CreateFrame("Frame", nil, right), h = 8 }   -- gap
+    items[#items + 1] = { w = CreateFrame("Frame", nil, right), h = 8, indent = 0 }   -- gap
     Add(adv, 28)
     items[#items].stretch = true
     local function AdvHead(text)
@@ -342,14 +353,10 @@ function ns.pageBuilders.myslot(page)
     Danger("Remove all action bars", "ACTION", "ACTION")
     Danger("Remove all key bindings", "BINDING", "BINDING")
     Danger("Remove all macros", "MACRO", "MACRO")
-    local function PaintAdv()
-        local r, g, b = W.Accent()
-        adv.arrow:SetText(open.adv and "-" or "+")
-        adv.arrow:SetTextColor(r, g, b, 1)
-    end
-    widgets[#widgets + 1] = { Update = PaintAdv }
+    local advArrow = Chevron(adv, "adv", 12)
+    advArrow:SetPoint("RIGHT", -2, 0)
+    advArrow:EnableMouse(false)          -- the whole bar is the button
     Reflow()
-    PaintAdv()
 
     -------------------------------------------------------------------------
     -- Middle: text box + buttons

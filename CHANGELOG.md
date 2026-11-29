@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.26.2
+- Fixed: the Bars & Binds page stopped building halfway (no text box, no Export/Import buttons, switches did nothing).
+- Bars & Binds: the +/- to fold out the single parts is now an arrow next to the switch; Advanced uses the same arrow.
+
 ## v1.26.1
 - New green addon icon (minimap button and AddOn list).
 
