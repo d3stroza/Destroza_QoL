@@ -71,7 +71,7 @@ local DEFAULTS = {
     itemNotes = {},              -- [itemID] = { text = "...", color = "ffd200", name = "...", icon = id }
     itemNotesTooltip = true,     -- show item notes in item tooltips
     profCd = { hide = {} },       -- Naowh profession cooldowns: characters never shown
-    pullXP = { enabled = true, locked = false, classes = { MAGE = true, PALADIN = true } }, -- XP per Pull / Pulls to level texts (pos = where moved to)
+    pullXP = { enabled = true, locked = false, mobs = true, classes = { MAGE = true, PALADIN = true } }, -- XP per Pull / Pulls to level texts (pos = where moved to)
     minimap = { hide = false, minimapPos = 200 },
     page = "general",
 }

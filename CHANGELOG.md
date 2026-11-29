@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.25.1
+- XP per Pull: the padlock and the optional Mobs to level line from v1.20.0 are back (they were lost in v1.23.0).
+
 ## v1.25.0
 - XP per Pull: shows only for the classes you tick (General > XP per Pull) - Mage and Paladin by default. On other classes it registers no events at all.
 
