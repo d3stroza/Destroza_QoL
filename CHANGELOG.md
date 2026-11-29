@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.23.2
+- Minimap button: right-click opens the Notes tab (was: Accept Group Invites on/off).
+
 ## v1.23.1
 - The window grows wide enough for all tabs and the search box.
 

@@ -1,5 +1,5 @@
 -- Destroza QoL - Minimap button
--- Left-click: settings. Right-click: Accept Group Invites on/off. Drag: move it.
+-- Left-click: settings. Right-click: Notes. Drag: move it.
 -- Uses LibDBIcon when another addon (Naowh Forever) has loaded it, so the
 -- EllesmereUI Minimap can collect it like other addon buttons; otherwise a
 -- small button of our own.
@@ -10,10 +10,12 @@ local ICON = "Interface\\Icons\\INV_Misc_GroupNeedMore"
 
 local function OnClick(_, button)
     if button == "RightButton" then
-        ns.db.accept.enabled = not ns.db.accept.enabled
-        ns.UpdateAutoAccept()
-        if ns.RefreshOptions then ns.RefreshOptions() end
-        ns.Print("Accept Group Invites " .. (ns.db.accept.enabled and "on" or "off"))
+        -- Notes tab; a second right-click closes it again
+        if ns.frame and ns.frame:IsShown() and ns.db.page == "notes" then
+            ns.frame:Hide()
+        else
+            ns.Toggle("notes")
+        end
     else
         ns.OpenOptions()
     end
@@ -21,10 +23,9 @@ end
 
 local function OnTooltip(tt)
     tt:AddLine("Destroza QoL", 1, 1, 1)
-    tt:AddLine("Accept Group Invites: " .. (ns.db.accept.enabled and "|cff40ff40On|r" or "|cffff4040Off|r"))
     tt:AddLine(" ")
     tt:AddLine("|cffffd200Left-click:|r Open the window", 0.9, 0.9, 0.9)
-    tt:AddLine("|cffffd200Right-click:|r Accept Group Invites on/off", 0.9, 0.9, 0.9)
+    tt:AddLine("|cffffd200Right-click:|r Notes", 0.9, 0.9, 0.9)
     tt:AddLine("|cffffd200Drag:|r Move", 0.9, 0.9, 0.9)
 end
 
