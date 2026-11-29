@@ -6,7 +6,7 @@
 local _, ns = ...
 
 local NAME = "Destroza_QoL"
-local ICON = "Interface\\Icons\\INV_Misc_GroupNeedMore"
+local ICON = "Interface\\AddOns\\Destroza_QoL\\Media\\icon"
 
 local function OnClick(_, button)
     if button == "RightButton" then

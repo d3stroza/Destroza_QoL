@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.26.1
+- New green addon icon (minimap button and AddOn list).
+
 ## v1.26.0
 - The Myslot tab is now called **Bars & Binds** (strings stay compatible with Myslot both ways).
 - Clearer options: one switch each for Action bars, Key bindings and Macros; click +/- to fold out the single bars and parts. Only one group is open at a time.
