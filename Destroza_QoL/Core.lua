@@ -65,6 +65,7 @@ local DEFAULTS = {
     bgRez = { enabled = false, notify = true, release = false }, -- battlegrounds: accept resurrections and the spirit healer automatically; release on death
     summon = { enabled = false, onlyKnown = true, notify = true }, -- accept summons (only from friends, guild, group)
     block = { duels = false, party = false, guild = false, notify = true }, -- decline requests from strangers
+    duoLoot = { enabled = false, names = {}, notify = true }, -- Free for All while the group is just your duo pair
     -- Notes (account data, not part of the settings profiles)
     notes = { text = {}, chars = {}, hidden = {}, view = "lists" },
     itemNotes = {},              -- [itemID] = { text = "...", color = "ffd200", name = "...", icon = id }
@@ -97,7 +98,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         -- account-wide settings profiles (Myslot strings etc. stay account data)
         DestrozaProfiles.Init({
             id = "qol", title = "Destroza QoL", addon = ADDON,
-            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip" },
+            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip", "duoLoot" },
         }, Destroza_QoLDB)
         Fill(Destroza_QoLDB, DEFAULTS)
         ns.db = Destroza_QoLDB
@@ -119,6 +120,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         if ns.BGDeathSound then ns.BGDeathSound.Init() end
         if ns.BGRez then ns.BGRez.Init() end
         if ns.Requests then ns.Requests.Init() end
+        if ns.DuoLoot then ns.DuoLoot.Init() end
         if ns.Notes then ns.Notes.Init() end
         if ns.BGClassColors then ns.BGClassColors.Init() end
         if ns.ProfCooldowns then ns.ProfCooldowns.Init() end

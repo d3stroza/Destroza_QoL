@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.24.0
+- Auto: **Duo Loot** - loot is set to Free for All while the group is exactly your duo pair and you lead it; when a third player joins, the previous loot method comes back. "Use current group as duo" saves the pair (off by default).
+
 ## v1.23.3
 - Notes are now free text pads like Notepad: click into a pad and type, no extra input box and no Enter to confirm. Saved as you type.
 - Small toolbar at the top: colours, Clear (removes colours), [x] (box in front of the lines; click again to tick and grey out) and - (dash). It works on the selected text, or on the current line when nothing is selected.

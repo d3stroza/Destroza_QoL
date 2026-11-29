@@ -180,7 +180,7 @@ ns.pageBuilders.general = BuildGeneral
 -- battleground resurrection, damage meter switching
 -------------------------------------------------------------------------------
 local function BuildAuto(page)
-    local _, _, L1, L2, checks = Columns(page)
+    local col1, _, L1, L2, checks = Columns(page)
     local g, s
 
     L1.Head("Accept Group Invites")
@@ -214,6 +214,26 @@ local function BuildAuto(page)
         "In battlegrounds and arenas EllesmereUI's threat colors (Show Threat Colors) are switched off, so enemy "
         .. "players keep their class color instead of turning red when they fight you. Leaving switches them back "
         .. "on; your EllesmereUI setting itself is not changed.")
+    L1.Space(10)
+    L1.Head("Duo Loot")
+    local dl = function(k) return function() return ns.db.duoLoot[k] end, function(v) ns.db.duoLoot[k] = v; if ns.DuoLoot then ns.DuoLoot.Update() end end end
+    g, s = dl("enabled")
+    L1.Check("Free for All with my duo partner", g, s,
+        "While the group is exactly your duo pair and you lead it, loot is set to Free for All. When a third player "
+        .. "joins, the loot method from before comes back. Only the leader can change loot, so set the pair up on the "
+        .. "character (or both accounts) that leads.")
+    local pairInfo = W.Text(col1, 11, 0.6)
+    pairInfo:SetPoint("TOPLEFT", 28, L1.Y() - 2)
+    L1.Space(20)
+    local pairBtn = W.Button(col1, "Use current group as duo", 190, 20, function()
+        if ns.DuoLoot then ns.DuoLoot.UseCurrentGroup() end
+        page:Refresh()
+    end, "Group up with just your duo partner, then click: you and your partner become the duo pair.")
+    pairBtn:SetPoint("TOPLEFT", 28, L1.Y())
+    L1.Space(26)
+    g, s = dl("notify")
+    local duoNotify = L1.Check("Chat message when switched", g, s, "A short line in chat when the loot method is changed.", 16)
+    duoNotify:SetActiveWhen(function() return ns.db.duoLoot.enabled end, "Inactive: Free for All with my duo partner is off.")
 
     L2.Head("Auto Role (Warrior)")
     local rl = function(k) return function() return ns.db.role[k] end, function(v) ns.db.role[k] = v; ns.UpdateAutoRole() end end
@@ -253,6 +273,8 @@ local function BuildAuto(page)
 
     function page:Refresh()
         for _, c in ipairs(checks) do c:Update() end
+        local pairText = ns.DuoLoot and ns.DuoLoot.PairText()
+        pairInfo:SetText(pairText and ("Duo pair: |cffffffff" .. pairText .. "|r") or "Duo pair: |cffff9933not set yet|r")
     end
 end
 ns.pageBuilders.auto = BuildAuto
