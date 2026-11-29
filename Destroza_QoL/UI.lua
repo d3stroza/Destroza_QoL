@@ -437,6 +437,9 @@ local function Build()
         x = x + tb:GetWidth()
     end
 
+    -- wide enough for every tab plus the search box (fonts differ in width)
+    frame:SetWidth(math.max(WIN_W, math.ceil(x + 20 + 140 + 80)))
+
     local close = CreateFrame("Button", nil, frame)
     close:SetSize(24, 24)
     close:SetPoint("TOPRIGHT", -6, -6)

@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.23.1
+- The window grows wide enough for all tabs and the search box.
+
 ## v1.23.0
 - New **Notes** tab: an Account list plus one to-do list per character, side by side and editable on every character. Click ticks a note, right-click edits it, x deletes it; "Clear done" per list; lists of other characters can be hidden.
 - New **Item notes**: hover an item and press the hotkey (Key Bindings > AddOns > Destroza QoL, Alt+N by default when free). A small popup at the item shows the note to edit, colour or delete. Notes show in the item tooltip and are account-wide.
