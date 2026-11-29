@@ -41,9 +41,16 @@ local function AtMax()
     return UnitLevel("player") >= maxLv
 end
 
+-- On for this character: switched on and its class ticked (Mage and Paladin by default)
+function M.ActiveHere()
+    local d = DB()
+    local class = select(2, UnitClass("player"))
+    return d.enabled and d.classes and class and d.classes[class] and true or false
+end
+
 function M.Paint()
     if not frame then return end
-    local on = DB().enabled and not AtMax()
+    local on = M.ActiveHere() and not AtMax()
     frame:SetShown(on)
     if not on then return end
     local r, g, b = W.Accent()
@@ -165,13 +172,21 @@ function M.ResetPulls()
     M.Paint()
 end
 
+local ev = CreateFrame("Frame")
+local EVENTS = { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP" }
+
+-- events only while it is on for this character's class
+function M.Update()
+    local on = M.ActiveHere()
+    for _, e in ipairs(EVENTS) do
+        if on then ev:RegisterEvent(e) else ev:UnregisterEvent(e) end
+    end
+    if not on then inPull = false end
+    M.Paint()
+end
+
 function M.Init()
     Build()
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("PLAYER_REGEN_DISABLED")
-    ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-    ev:RegisterEvent("PLAYER_XP_UPDATE")
-    ev:RegisterEvent("PLAYER_LEVEL_UP")
     ev:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_REGEN_DISABLED" then
             StartPull()
@@ -186,5 +201,5 @@ function M.Init()
     end)
     -- EllesmereUI builds its XP bar a moment after login: place under it then
     if not DB().pos then C_Timer.After(3, function() if frame and not DB().pos then Place() end end) end
-    M.Paint()
+    M.Update()
 end

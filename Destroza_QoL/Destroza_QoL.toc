@@ -2,7 +2,7 @@
 ## Title: Destroza QoL
 ## Notes: Small quality-of-life features: Invite from Whispers, Auto Role (Protection Warrior -> Tank), Fast Loot, Junk Bridge (Naowh junk in the EllesmereUI Junk category), Bag Worth, Myslot (action bars, key bindings, macros - same strings as Myslot), Character Setup (addon profiles, CVars), Gold Icons (best way to turn an item into gold), Notes (to-do lists per character, item notes in tooltips) and auto summon / blocking requests from strangers.
 ## Author: Gerrit
-## Version: 1.24.3
+## Version: 1.25.0
 ## SavedVariables: Destroza_QoLDB
 ## SavedVariablesPerCharacter: Destroza_QoLCharDB
 ## IconTexture: Interface\Icons\INV_Misc_GroupNeedMore

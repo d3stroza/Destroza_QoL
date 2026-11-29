@@ -146,9 +146,9 @@ local function BuildGeneral(page)
     L2.Space(10)
     L2.Head("XP per Pull (AoE grinding)")
     L2.Check("Show XP per Pull and Pulls to level", function() return ns.db.pullXP.enabled end,
-        function(v) ns.db.pullXP.enabled = v; if ns.PullXP then ns.PullXP.Paint() end end,
+        function(v) ns.db.pullXP.enabled = v; if ns.PullXP then ns.PullXP.Update() end end,
         "Two texts without background: the average XP of your last 5 pulls (combat start to combat end) "
-        .. "and how many such pulls are left to the next level. Hidden at max level.")
+        .. "and how many such pulls are left to the next level. Hidden at max level. Only for the classes ticked below.")
     L2.Check("Unlocked: drag the texts to move them", function() return not ns.db.pullXP.locked end,
         function(v) ns.db.pullXP.locked = not v; if ns.PullXP then ns.PullXP.ApplyLock() end end,
         "Unlocked: a faint frame shows around the texts and you can drag them. Locked: clicks go through.", 16)
@@ -161,7 +161,28 @@ local function BuildGeneral(page)
         if ns.PullXP then ns.PullXP.ResetPos() end
     end, "Back under EllesmereUI's XP bar.")
     pxPos:SetPoint("LEFT", pxReset, "RIGHT", 6, 0)
-    L2.Space(26)
+    L2.Space(28)
+    -- classes it shows for (Mage and Paladin by default: the AoE grinders)
+    local clsLabel = W.Text(col2, 11, 0.6)
+    clsLabel:SetPoint("TOPLEFT", 28, L2.Y())
+    clsLabel:SetText("Show for these classes:")
+    L2.Space(18)
+    local CLASSES = { "MAGE", "PALADIN", "WARRIOR", "PRIEST", "WARLOCK", "HUNTER", "ROGUE", "DRUID", "SHAMAN" }
+    local top = L2.Y()
+    for i, cls in ipairs(CLASSES) do
+        local name = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[cls]) or (cls:sub(1, 1) .. cls:sub(2):lower())
+        local cc = RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
+        if cc then name = ("|cff%02x%02x%02x%s|r"):format(cc.r * 255, cc.g * 255, cc.b * 255, name) end
+        local c = W.Check(col2, name, function() return ns.db.pullXP.classes[cls] and true or false end,
+            function(v) ns.db.pullXP.classes[cls] = v and true or false; if ns.PullXP then ns.PullXP.Update() end end,
+            "XP per Pull shows on characters of this class.")
+        local colI, rowI = (i - 1) % 3, math.floor((i - 1) / 3)
+        c:SetPoint("TOPLEFT", 28 + colI * 140, top - rowI * 22)
+        c:SetWidth(124)
+        c:SetActiveWhen(function() return ns.db.pullXP.enabled end, "Inactive: XP per Pull is off.")
+        checks[#checks + 1] = c
+    end
+    L2.Space(3 * 22 + 4)
     L2.Space(10)
     L2.Head("Minimap")
     L2.Check("Hide minimap button", function() return ns.db.minimap.hide end,

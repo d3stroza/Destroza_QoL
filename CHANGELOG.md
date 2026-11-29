@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.25.0
+- XP per Pull: shows only for the classes you tick (General > XP per Pull) - Mage and Paladin by default. On other classes it registers no events at all.
+
 ## v1.24.3
 - Duo Loot is now called **Duo FFA**.
 
