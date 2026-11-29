@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.25.2
+- XP per Pull: while locked, hovering the texts shows a padlock - click it to unlock (like EllesmereUI's damage meter). Clicks still go through the texts.
+
 ## v1.25.1
 - XP per Pull: the padlock and the optional Mobs to level line from v1.20.0 are back (they were lost in v1.23.0).
 

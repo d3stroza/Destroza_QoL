@@ -151,7 +151,7 @@ local function BuildGeneral(page)
         .. "and how many such pulls are left to the next level. Hidden at max level. Only for the classes ticked below.")
     L2.Check("Unlocked: drag the texts to move them", function() return not ns.db.pullXP.locked end,
         function(v) ns.db.pullXP.locked = not v; if ns.PullXP then ns.PullXP.ApplyLock() end end,
-        "Unlocked: a faint frame with a padlock shows around the texts and you can drag them; click the padlock to lock. Locked: clicks go through.", 16)
+        "Unlocked: a faint frame with an open padlock shows around the texts and you can drag them; click the padlock to lock. Locked: clicks go through, hovering the texts shows a padlock to unlock.", 16)
         :SetActiveWhen(function() return ns.db.pullXP.enabled end, "Inactive: XP per Pull is off.")
     L2.Check("Show Mobs to level", function() return ns.db.pullXP.mobs end,
         function(v) ns.db.pullXP.mobs = v; if ns.PullXP then ns.PullXP.Paint() end end,
