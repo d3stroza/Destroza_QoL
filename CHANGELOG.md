@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.24.3
+- Duo Loot is now called **Duo FFA**.
+
 ## v1.24.2
 - Duo Loot: sets the loot method only once when the group forms (it asked several times before the server had answered).
 

@@ -1,4 +1,4 @@
--- Destroza QoL - Duo loot: Free for All while the group is exactly your duo
+-- Destroza QoL - Duo FFA: Free for All while the group is exactly your duo
 -- pair (two characters, e.g. on your two accounts) and you lead it. A third
 -- player joins: the loot method you had before comes back. Only the group
 -- leader can change the loot method, so this works on the leading character.
@@ -50,7 +50,7 @@ local function Update()
         if now ~= ffa and (not C_PartyInfo.IsLootMethodAvailable or C_PartyInfo.IsLootMethodAvailable(ffa)) then
             o.prev = now
             waitUntil = GetTime() + 3
-            if C_PartyInfo.SetLootMethod(ffa) and o.notify then ns.Print("duo group: loot set to Free for All.") end
+            if C_PartyInfo.SetLootMethod(ffa) and o.notify then ns.Print("Duo FFA: loot set to Free for All.") end
         end
     elseif o.prev and now == ffa then
         -- someone else joined: back to the loot method from before
@@ -58,7 +58,7 @@ local function Update()
         o.prev = nil
         waitUntil = GetTime() + 3
         if (not C_PartyInfo.IsLootMethodAvailable or C_PartyInfo.IsLootMethodAvailable(prev)) and C_PartyInfo.SetLootMethod(prev) then
-            if o.notify then ns.Print("not just your duo any more: loot method set back.") end
+            if o.notify then ns.Print("Duo FFA: not just your duo any more, loot method set back.") end
         end
     end
 end
