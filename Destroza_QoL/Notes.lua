@@ -34,6 +34,28 @@ function M.List(key)
     return lists[key]
 end
 
+-- Free text of one note pad. Old to-do lists (before v1.23.3) become lines:
+-- "[ ] text" or a greyed "[x] text".
+function M.Text(key)
+    local n = ns.db.notes
+    n.text = n.text or {}
+    if n.text[key] == nil then
+        local old = n.lists and n.lists[key]
+        local lines = {}
+        for _, it in ipairs(old or {}) do
+            lines[#lines + 1] = it.done and ("|cff808080[x] " .. it.text .. "|r") or ("[ ] " .. it.text)
+        end
+        n.text[key] = table.concat(lines, "\n")
+        if n.lists then n.lists[key] = nil end
+    end
+    return n.text[key]
+end
+
+function M.SetText(key, text)
+    ns.db.notes.text = ns.db.notes.text or {}
+    ns.db.notes.text[key] = text or ""
+end
+
 function M.KeyText(key)
     if key == "global" then return "Account" end
     local c = ns.db.notes.chars[key]

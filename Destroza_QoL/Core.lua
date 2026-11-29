@@ -66,7 +66,7 @@ local DEFAULTS = {
     summon = { enabled = false, onlyKnown = true, notify = true }, -- accept summons (only from friends, guild, group)
     block = { duels = false, party = false, guild = false, notify = true }, -- decline requests from strangers
     -- Notes (account data, not part of the settings profiles)
-    notes = { lists = { global = {} }, chars = {}, hidden = {}, view = "lists" },
+    notes = { text = {}, chars = {}, hidden = {}, view = "lists" },
     itemNotes = {},              -- [itemID] = { text = "...", color = "ffd200", name = "...", icon = id }
     itemNotesTooltip = true,     -- show item notes in item tooltips
     profCd = { hide = {} },       -- Naowh profession cooldowns: characters never shown

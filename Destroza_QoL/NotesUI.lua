@@ -30,7 +30,7 @@ local function BuildNotes(page)
         if v and v.Refresh then v:Refresh() end
     end
     local x = 8
-    for _, t in ipairs({ { "lists", "Lists" }, { "items", "Item Notes" } }) do
+    for _, t in ipairs({ { "lists", "Notes" }, { "items", "Item Notes" } }) do
         local b = W.Button(page, t[2], 100, 22, function() ns.db.notes.view = t[1]; ShowView() end)
         b:SetPoint("TOPLEFT", x, -8)
         b:HookScript("OnLeave", PaintViewBtns)
@@ -47,12 +47,15 @@ local function BuildNotes(page)
     end
 
     ---------------------------------------------------------------------------
-    -- Lists: Account + characters, four columns side by side
+    -- Lists: Account + characters, four free-text pads side by side (like
+    -- Notepad). One small toolbar at the top formats what is selected in the
+    -- pad you are typing in: colours, clear formatting, a done box, a dash.
     ---------------------------------------------------------------------------
     local lists = Area()
     views.lists = lists
     local firstCol = 1
     local columns = {}
+    local active          -- the pad that had the focus last
 
     local prevBtn = W.Button(page, "<", 24, 22, function() firstCol = math.max(1, firstCol - 1); lists:Refresh() end,
         "Earlier characters.")
@@ -62,22 +65,131 @@ local function BuildNotes(page)
     prevBtn:SetPoint("RIGHT", nextBtn, "LEFT", -4, 0)
     local showHidden = W.Button(page, "Show hidden", 110, 22, function()
         wipe(ns.db.notes.hidden); lists:Refresh()
-    end, "Show the lists of every character you hid again.")
+    end, "Show the notes of every character you hid again.")
     showHidden:SetPoint("RIGHT", prevBtn, "LEFT", -8, 0)
     local pageInfo = W.Text(page, 11, W.DIM_A)
     pageInfo:SetPoint("RIGHT", showHidden, "LEFT", -10, 0)
 
+    -- formatting -------------------------------------------------------------
+    local MARK = "\127"
+    -- Replace the selection by a marker: what vanished is the selection, the
+    -- marker shows where it was. Returns text, start (1-based), selection.
+    local function Selection(edit)
+        local before = edit:GetText() or ""
+        edit:Insert(MARK)
+        local after = edit:GetText() or ""
+        local p = after:find(MARK, 1, true)
+        if not p then return before, nil end
+        local len = #before - (#after - 1)
+        return before, p, before:sub(p, p + len - 1)
+    end
+    local function LineBounds(text, p)
+        local s = p
+        while s > 1 and text:sub(s - 1, s - 1) ~= "\n" do s = s - 1 end
+        local e = text:find("\n", p, true)
+        return s, e and e - 1 or #text
+    end
+    local function StripColor(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+    local function Apply(fn)
+        local edit = active
+        if not (edit and edit:IsVisible()) then
+            ns.Print("click into a note first, then select the text.")
+            return
+        end
+        if not edit:HasFocus() then edit:SetFocus() end
+        local text, p, sel = Selection(edit)
+        if not p then edit:SetText(text); return end
+        local s, e
+        if sel == "" then
+            s, e = LineBounds(text, p)          -- nothing selected: the whole line
+            if p > e then e = p - 1 end
+        else
+            s, e = p, p + #sel - 1
+        end
+        local new = fn(text:sub(s, e))
+        local out = text:sub(1, s - 1) .. new .. text:sub(e + 1)
+        edit:SetText(out)
+        edit:SetCursorPosition(s - 1 + #new)
+        edit:HighlightText(s - 1, s - 1 + #new)
+        if edit.Save then edit:Save() end
+    end
+    local function Color(hex)
+        return function(t) return "|cff" .. hex .. StripColor(t) .. "|r" end
+    end
+    local DONE, OPEN, GREY = "[x] ", "[ ] ", "|cff808080"
+    local function ToggleDone(t)
+        -- line by line: open box -> done (grey), done -> open, nothing -> open box
+        local out = {}
+        for line in (t .. "\n"):gmatch("(.-)\n") do
+            local plain = StripColor(line)
+            if plain:sub(1, 4) == DONE then
+                out[#out + 1] = OPEN .. plain:sub(5)
+            elseif plain:sub(1, 4) == OPEN then
+                out[#out + 1] = GREY .. DONE .. plain:sub(5) .. "|r"
+            elseif line ~= "" then
+                out[#out + 1] = OPEN .. line
+            else
+                out[#out + 1] = line
+            end
+        end
+        return table.concat(out, "\n")
+    end
+    local function ToggleDash(t)
+        local out = {}
+        for line in (t .. "\n"):gmatch("(.-)\n") do
+            if line:sub(1, 2) == "- " then out[#out + 1] = line:sub(3)
+            elseif line ~= "" then out[#out + 1] = "- " .. line
+            else out[#out + 1] = line end
+        end
+        return table.concat(out, "\n")
+    end
+
+    -- toolbar: one row next to Lists | Item Notes
+    local bar = CreateFrame("Frame", nil, page)
+    bar:SetPoint("TOPLEFT", 230, -8)
+    bar:SetSize(10, 22)
+    local bx = 0
+    local function ToolBtn(label, w, fn, title, tip)
+        local b = W.Button(bar, label, w, 22, function() Apply(fn) end, tip)
+        b:SetPoint("LEFT", bar, "LEFT", bx, 0)
+        b.text:SetText(label)
+        bx = bx + w + 4
+        return b
+    end
+    for _, c in ipairs(N.COLORS) do
+        local hex = c[1]
+        local b = CreateFrame("Button", nil, bar)
+        b:SetSize(20, 22)
+        b:SetPoint("LEFT", bar, "LEFT", bx, 0)
+        W.Skin(b, 0.6, 0.15, 0.03, 0.025, 0.02)
+        local f = b:CreateTexture(nil, "ARTWORK")
+        f:SetPoint("TOPLEFT", 5, -6)
+        f:SetPoint("BOTTOMRIGHT", -5, 6)
+        f:SetColorTexture(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 1)
+        b:SetScript("OnClick", function() Apply(Color(hex)) end)
+        b:SetScript("OnEnter", function(self)
+            local r, g, bl = W.Accent(); W.SetBorder(self, r, g, bl, 0.9)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(c[2], 1, 1, 1)
+            GameTooltip:AddLine("Colours the selected text (nothing selected: the whole line).", 0.85, 0.85, 0.85, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function(self) W.SetBorder(self, 1, 1, 1, 0.15); GameTooltip:Hide() end)
+        bx = bx + 24
+    end
+    bx = bx + 6
+    ToolBtn("Clear", 52, StripColor, "Clear", "Removes the colours from the selected text (nothing selected: the whole line).")
+    ToolBtn("[x]", 34, ToggleDone, "Done", "Puts a box in front of the selected lines; click again to tick it (greyed out), once more to untick.")
+    ToolBtn("-", 26, ToggleDash, "Dash", "Puts a dash in front of the selected lines, or removes it.")
+    bar:SetWidth(bx)
+
+    -- columns ----------------------------------------------------------------
     local function MakeColumn(i)
         local col = CreateFrame("Frame", nil, lists)
-        col:SetPoint("TOPLEFT", lists, "TOPLEFT", 0, 0)
-        col:SetPoint("BOTTOMLEFT", lists, "BOTTOMLEFT", 0, 0)
         W.Skin(col, 0.25, 0.06, 0, 0, 0)
-        col.offset = 0
-
         col.head = W.Text(col, 13, 1)
         col.head:SetPoint("TOPLEFT", 10, -9)
-        col.count = W.Text(col, 11, W.DIM_A)
-        col.count:SetPoint("LEFT", col.head, "RIGHT", 8, 0)
         col.hide = CreateFrame("Button", nil, col)
         col.hide:SetSize(18, 18)
         col.hide:SetPoint("TOPRIGHT", -6, -6)
@@ -85,133 +197,40 @@ local function BuildNotes(page)
         col.hide.text:SetPoint("CENTER")
         col.hide.text:SetText("x")
         col.hide:SetScript("OnClick", function() ns.db.notes.hidden[col.key] = true; lists:Refresh() end)
-        W.Tip(col.hide, "Hide this list", "Its notes stay saved. Show hidden brings it back.")
-        col.clear = CreateFrame("Button", nil, col)
-        col.clear:SetSize(70, 18)
-        col.clear:SetPoint("RIGHT", col.hide, "LEFT", -4, 0)
-        col.clear.text = W.Text(col.clear, 10, 0.5)
-        col.clear.text:SetPoint("RIGHT")
-        col.clear.text:SetText("Clear done")
-        col.clear:SetScript("OnClick", function()
-            local list = N.List(col.key)
-            for k = #list, 1, -1 do if list[k].done then table.remove(list, k) end end
-            lists:Refresh()
-        end)
-        W.Tip(col.clear, "Clear done", "Remove every ticked note of this list.")
+        W.Tip(col.hide, "Hide these notes", "They stay saved. Show hidden brings them back.")
         local line = col:CreateTexture(nil, "BORDER")
         line:SetColorTexture(1, 1, 1, 0.08)
         line:SetPoint("TOPLEFT", 1, -30)
         line:SetPoint("TOPRIGHT", -1, -30)
         line:SetHeight(1)
 
-        -- add / edit box at the bottom
-        col.input = W.Input(col, 10, 22)
-        col.input:SetPoint("BOTTOMLEFT", 6, 6)
-        col.input:SetPoint("BOTTOMRIGHT", -6, 6)
-        col.input:SetMaxLetters(200)
-        col.hint = W.Text(col.input, 11, 0.4)
-        col.hint:SetPoint("LEFT", 6, 0)
-        local function PaintHint()
-            col.hint:SetText(col.editIndex and "Edit note (Enter)" or "Add a note (Enter)")
-            col.hint:SetShown((col.input:GetText() or "") == "" and not col.input:HasFocus())
+        -- the whole rest of the column is the writing area
+        col.pad = W.TextArea(col)
+        col.pad:SetPoint("TOPLEFT", 4, -34)
+        col.pad:SetPoint("BOTTOMRIGHT", -4, 4)
+        if col.pad._bg then col.pad._bg:SetAlpha(0) end
+        for _, t in ipairs(col.pad._edges or {}) do t:SetAlpha(0) end
+        local edit = col.pad.edit
+        edit:SetMaxLetters(0)
+        edit:SetTextColor(1, 1, 1, 0.92)
+        edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+        edit:HookScript("OnEditFocusGained", function(self) active = self; col.hint:Hide() end)
+        edit:HookScript("OnEditFocusLost", function(self) col.hint:SetShown((self:GetText() or "") == "") end)
+        function edit:Save()
+            if col.key then N.SetText(col.key, self:GetText()) end
         end
-        col.input:HookScript("OnEditFocusGained", PaintHint)
-        col.input:HookScript("OnEditFocusLost", PaintHint)
-        col.input:SetScript("OnTextChanged", PaintHint)
-        col.input:SetScript("OnEscapePressed", function(self)
-            col.editIndex = nil; self:SetText(""); self:ClearFocus(); PaintHint()
+        edit:SetScript("OnTextChanged", function(self, user)
+            if user then self:Save() end
+            col.hint:SetShown((self:GetText() or "") == "" and not self:HasFocus())
         end)
-        col.input:SetScript("OnEnterPressed", function(self)
-            local text = strtrim(self:GetText() or "")
-            local list = N.List(col.key)
-            if col.editIndex and list[col.editIndex] then
-                if text == "" then table.remove(list, col.editIndex) else list[col.editIndex].text = text end
-            elseif text ~= "" then
-                list[#list + 1] = { text = text }
-            end
-            col.editIndex = nil
-            self:SetText("")
-            lists:Refresh()
-            if text ~= "" then self:SetFocus() else self:ClearFocus() end
-            PaintHint()
-        end)
-        col.PaintHint = PaintHint
-
-        col.rows = {}
-        col:EnableMouseWheel(true)
-        col:SetScript("OnMouseWheel", function(self, d)
-            self.offset = math.max(0, math.min(self.offset - d, math.max(0, #N.List(self.key) - #self.rows)))
-            lists:Refresh()
-        end)
+        col.hint = W.Text(col.pad, 11, 0.35)
+        col.hint:SetPoint("TOPLEFT", 8, -8)
+        col.hint:SetText("Click here and type ...")
         columns[i] = col
         return col
     end
+    for i = 1, COLS do MakeColumn(i) end
 
-    local function MakeRow(col, j)
-        local r = CreateFrame("Button", nil, col)
-        r:SetHeight(ROW_H)
-        r:SetPoint("TOPLEFT", 6, -34 - (j - 1) * ROW_H)
-        r:SetPoint("RIGHT", -6, 0)
-        r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        r.hl = r:CreateTexture(nil, "BACKGROUND")
-        r.hl:SetAllPoints()
-        r.hl:SetColorTexture(1, 1, 1, 0.05)
-        r.hl:Hide()
-        r.box = CreateFrame("Frame", nil, r)
-        r.box:SetSize(14, 14)
-        r.box:SetPoint("LEFT", 2, 0)
-        W.Skin(r.box, 0.35, 0.3, 0, 0, 0)
-        r.fill = r.box:CreateTexture(nil, "ARTWORK")
-        r.fill:SetPoint("TOPLEFT", 3, -3)
-        r.fill:SetPoint("BOTTOMRIGHT", -3, 3)
-        r.text = W.Text(r, 11, 0.9)
-        r.text:SetPoint("LEFT", r.box, "RIGHT", 7, 0)
-        r.text:SetPoint("RIGHT", -18, 0)
-        r.del = CreateFrame("Button", nil, r)
-        r.del:SetSize(16, 16)
-        r.del:SetPoint("RIGHT", 0, 0)
-        r.del.text = W.Text(r.del, 12, 0.5)
-        r.del.text:SetPoint("CENTER")
-        r.del.text:SetText("x")
-        r.del:Hide()
-        r.del:SetScript("OnClick", function()
-            table.remove(N.List(col.key), r.index)
-            lists:Refresh()
-        end)
-        local function Over() r.hl:Show(); r.del:Show() end
-        local function Out() if not r:IsMouseOver() then r.hl:Hide(); r.del:Hide() end end
-        r:SetScript("OnEnter", function(self)
-            Over()
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(self.item and self.item.text or "", 1, 1, 1, true)
-            GameTooltip:AddLine("Click: done / not done. Right-click: edit. x: delete.", 0.6, 0.6, 0.6, true)
-            GameTooltip:Show()
-        end)
-        r:SetScript("OnLeave", function() Out(); GameTooltip:Hide() end)
-        r.del:SetScript("OnEnter", Over)
-        r.del:SetScript("OnLeave", Out)
-        r:SetScript("OnClick", function(self, button)
-            local it = self.item
-            if not it then return end
-            if button == "RightButton" then
-                col.editIndex = self.index
-                col.input:SetText(it.text)
-                col.input:SetFocus()
-                col.input:HighlightText()
-                col.PaintHint()
-            else
-                it.done = not it.done or nil
-                lists:Refresh()
-            end
-        end)
-        col.rows[j] = r
-        return r
-    end
-
-    for i = 1, COLS do
-        local col = MakeColumn(i)
-        for j = 1, 23 do MakeRow(col, j) end
-    end
     local function Layout(self, w)
         if not w or w < 50 then return end
         local cw = (w - (COLS - 1) * GAP) / COLS
@@ -230,37 +249,19 @@ local function BuildNotes(page)
         local maxFirst = math.max(1, #keys - COLS + 1)
         firstCol = math.max(1, math.min(firstCol, maxFirst))
         local me = N.CharKey()
-        local r, g, b = W.Accent()
         for i, col in ipairs(columns) do
             local key = keys[firstCol + i - 1]
-            if col.key ~= key then col.offset, col.editIndex = 0, nil; col.input:SetText("") end
-            col.key = key
+            local edit = col.pad.edit
+            if col.key ~= key then
+                if edit:HasFocus() then edit:ClearFocus() end
+                col.key = key
+                if key then col.pad:SetText(N.Text(key)) end
+            end
             col:SetShown(key ~= nil)
             if key then
-                local list = N.List(key)
-                local done = 0
-                for _, it in ipairs(list) do if it.done then done = done + 1 end end
                 col.head:SetText(N.KeyText(key) .. (key == me and " |cff808080(you)|r" or ""))
-                col.count:SetText(#list > 0 and ("%d/%d"):format(done, #list) or "")
                 col.hide:SetShown(key ~= "global" and key ~= me)
-                col.clear:SetShown(done > 0)
-                col.offset = math.max(0, math.min(col.offset, math.max(0, #list - #col.rows)))
-                for j, row in ipairs(col.rows) do
-                    local idx = j + col.offset
-                    local it = list[idx]
-                    row.item, row.index = it, idx
-                    if it then
-                        row.text:SetText(it.text)
-                        row.text:SetTextColor(1, 1, 1, it.done and 0.35 or 0.9)
-                        row.fill:SetColorTexture(r, g, b, 1)
-                        row.fill:SetShown(it.done and true or false)
-                        W.SetBorder(row.box, it.done and r or 1, it.done and g or 1, it.done and b or 1, it.done and 0.8 or 0.3)
-                        row:Show()
-                    else
-                        row:Hide()
-                    end
-                end
-                col.PaintHint()
+                col.hint:SetShown((edit:GetText() or "") == "" and not edit:HasFocus())
             end
         end
         local hidden = 0
@@ -271,9 +272,8 @@ local function BuildNotes(page)
         nextBtn:SetShown(#keys > COLS)
         prevBtn:SetAlpha(firstCol > 1 and 1 or 0.35)
         nextBtn:SetAlpha(firstCol < maxFirst and 1 or 0.35)
-        pageInfo:SetText(#keys > COLS and ("%d-%d of %d lists"):format(firstCol, math.min(#keys, firstCol + COLS - 1), #keys) or "")
+        pageInfo:SetText(#keys > COLS and ("%d-%d of %d"):format(firstCol, math.min(#keys, firstCol + COLS - 1), #keys) or "")
     end
-
     ---------------------------------------------------------------------------
     -- Item Notes: every item note, with search
     ---------------------------------------------------------------------------
@@ -401,6 +401,7 @@ local function BuildNotes(page)
     local function TopButtons()
         local on = ns.db.notes.view == "lists"
         pageInfo:SetShown(on)
+        bar:SetShown(on)
         if not on then prevBtn:Hide(); nextBtn:Hide(); showHidden:Hide() end
     end
     hooksecurefunc(lists, "Refresh", TopButtons)

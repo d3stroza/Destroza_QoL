@@ -1,5 +1,10 @@
 # Patch notes – Destroza QoL
 
+## v1.23.3
+- Notes are now free text pads like Notepad: click into a pad and type, no extra input box and no Enter to confirm. Saved as you type.
+- Small toolbar at the top: colours, Clear (removes colours), [x] (box in front of the lines; click again to tick and grey out) and - (dash). It works on the selected text, or on the current line when nothing is selected.
+- Existing to-do entries are kept as lines with boxes.
+
 ## v1.23.2
 - Minimap button: right-click opens the Notes tab (was: Accept Group Invites on/off).
 
