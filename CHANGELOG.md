@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.24.2
+- Duo Loot: sets the loot method only once when the group forms (it asked several times before the server had answered).
+
 ## v1.24.1
 - Duo Loot: characters are matched by name only (names with spaces work); the author's duo pair is set up on first login of those characters.
 

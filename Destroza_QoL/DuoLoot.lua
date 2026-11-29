@@ -34,8 +34,13 @@ end
 
 local function FFA() return Enum and Enum.LootMethod and Enum.LootMethod.Freeforall end
 
+-- After asking the server for a change, wait for its answer: the loot method
+-- only changes a moment later, and the roster sends several events at once.
+local waitUntil = 0
+
 local function Update()
     local o = ns.db.duoLoot
+    if GetTime() < waitUntil then return end
     if not o.enabled or InCombatLockdown() or not IsInGroup() or not UnitIsGroupLeader("player") then return end
     if not (C_PartyInfo and C_PartyInfo.GetLootMethod and C_PartyInfo.SetLootMethod) then return end
     local ffa = FFA()
@@ -44,19 +49,27 @@ local function Update()
     if IsDuo() then
         if now ~= ffa and (not C_PartyInfo.IsLootMethodAvailable or C_PartyInfo.IsLootMethodAvailable(ffa)) then
             o.prev = now
+            waitUntil = GetTime() + 3
             if C_PartyInfo.SetLootMethod(ffa) and o.notify then ns.Print("duo group: loot set to Free for All.") end
         end
     elseif o.prev and now == ffa then
         -- someone else joined: back to the loot method from before
         local prev = o.prev
         o.prev = nil
+        waitUntil = GetTime() + 3
         if (not C_PartyInfo.IsLootMethodAvailable or C_PartyInfo.IsLootMethodAvailable(prev)) and C_PartyInfo.SetLootMethod(prev) then
             if o.notify then ns.Print("not just your duo any more: loot method set back.") end
         end
     end
 end
 
-f:SetScript("OnEvent", function() C_Timer.After(0.5, Update) end)
+-- one check per burst of roster events
+local queued = false
+f:SetScript("OnEvent", function()
+    if queued then return end
+    queued = true
+    C_Timer.After(0.5, function() queued = false; Update() end)
+end)
 
 -- the current group (you + one player) becomes the duo pair
 function M.UseCurrentGroup()
