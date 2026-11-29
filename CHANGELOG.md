@@ -1,5 +1,10 @@
 # Patch notes – Destroza QoL
 
+## v1.26.0
+- The Myslot tab is now called **Bars & Binds** (strings stay compatible with Myslot both ways).
+- Clearer options: one switch each for Action bars, Key bindings and Macros; click +/- to fold out the single bars and parts. Only one group is open at a time.
+- Import options and "Remove everything now" are folded away under **Advanced**, so everything fits in the window again.
+
 ## v1.25.2
 - XP per Pull: while locked, hovering the texts shows a padlock - click it to unlock (like EllesmereUI's damage meter). Clicks still go through the texts.
 

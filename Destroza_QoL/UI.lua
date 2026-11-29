@@ -1,4 +1,4 @@
--- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot | Gold Icons | Myslot | Character Setup
+-- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot | Gold Icons | Bars & Binds | Character Setup | Notes
 local _, ns = ...
 local W = ns.W
 
@@ -313,7 +313,7 @@ local TABS = {
     { "auto", "Auto" },
     { "bags", "Bags & Loot" },
     { "gold", "Gold Icons" },
-    { "myslot", "Myslot" },
+    { "myslot", "Bars & Binds" },
     { "setup", "Character Setup" },
     { "notes", "Notes" },
 }

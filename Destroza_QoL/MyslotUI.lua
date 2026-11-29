@@ -209,57 +209,147 @@ function ns.pageBuilders.myslot(page)
     right:SetWidth(250)
     W.Skin(right, 0.25, 0.06, 0, 0, 0)
 
-    local y = -10
-    local function Head(text)
-        y = y - 4
-        local s = W.Section(right, text)
-        s:SetPoint("TOPLEFT", 12, y)
-        y = y - 17
+    -- Everything is placed by Reflow() from top to bottom, so groups can fold.
+    -- Only one group is open at a time (accordion), so it always fits.
+    local items = {}          -- { w = widget, h = height, indent = px, group = key or nil, x = extra }
+    local open = ns.db.bbOpen or {}
+    ns.db.bbOpen = open
+    local function Add(w, h, indent, group)
+        items[#items + 1] = { w = w, h = h, indent = indent or 0, group = group }
+        return w
     end
-    local function Check(label, get, set, tip, indent)
+    local function Reflow()
+        local y = -10
+        for _, it in ipairs(items) do
+            local show = not it.group or open[it.group]
+            it.w:SetShown(show)
+            if show then
+                it.w:ClearAllPoints()
+                it.w:SetPoint("TOPLEFT", right, "TOPLEFT", 12 + it.indent, y)
+                if it.stretch then it.w:SetPoint("RIGHT", right, "RIGHT", -10, 0) end
+                y = y - it.h
+            end
+        end
+    end
+    local function Head(text)
+        local s = W.Section(right, text)
+        Add(s, 21)
+        return s
+    end
+    local function Check(label, get, set, tip, indent, group)
         local c = W.Check(right, label, get, set, tip)
-        c:SetPoint("TOPLEFT", 12 + (indent or 0), y)
-        c:SetPoint("RIGHT", -10, 0)
-        y = y - 22
+        Add(c, 22, indent, group)
+        items[#items].stretch = true
         widgets[#widgets + 1] = c
         return c
     end
+    local function Toggle(group)
+        local was = open[group]
+        for k in pairs(open) do open[k] = nil end
+        open[group] = not was or nil
+        Reflow()
+        page:Refresh()
+    end
+    -- a switch for a whole group, with a +/- to fold its parts out
+    local function Group(key, label, parts, tip)
+        local c = Check(label,
+            function() for _, p in ipairs(parts) do if p.get() then return true end end return false end,
+            function(v) for _, p in ipairs(parts) do p.set(v) end; page:Refresh() end,
+            (tip and (tip .. " ") or "") .. "Click +/- for the single parts.")
+        local b = CreateFrame("Button", nil, c)
+        b:SetSize(14, 18)
+        b:SetPoint("LEFT", c, "LEFT", 0, 0)
+        b.text = W.Text(b, 13, 1)
+        b.text:SetPoint("CENTER")
+        b:SetScript("OnClick", function() Toggle(key) end)
+        b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1, 1) end)
+        b:SetScript("OnLeave", function(self) self:GetParent().arrowPaint() end)
+        c.label:SetPoint("LEFT", c, "LEFT", 18, 0)
+        function c.arrowPaint()
+            local r, g, bl = W.Accent()
+            b.text:SetText(open[key] and "-" or "+")
+            b.text:SetTextColor(r, g, bl, 1)
+        end
+        hooksecurefunc(c, "Update", function() c.arrowPaint() end)
+        for _, p in ipairs(parts) do
+            Check(p.label, p.get, function(v) p.set(v); page:Refresh() end, p.tip, 18, key)
+        end
+        return c
+    end
     local S = Settings
-    Head("Export / import")
+    local function Part(label, get, set, tip) return { label = label, get = get, set = set, tip = tip } end
+
+    Head("What to export / import")
+    local bars = {}
     for _, b in ipairs(D.BARS) do
         local id = b[1]
-        Check(b[2], function() return S().bars[id] end, function(v) S().bars[id] = v end)
+        bars[#bars + 1] = Part(b[2], function() return S().bars[id] end, function(v) S().bars[id] = v end)
     end
-    Check("Pet bar", function() return S().pet end, function(v) S().pet = v end)
-    Check("Key bindings: keyboard", function() return S().keyboard end, function(v) S().keyboard = v end)
-    Check("Key bindings: gamepad", function() return S().gamepad end, function(v) S().gamepad = v end)
-    Check("General macros", function() return S().macroAcc end, function(v) S().macroAcc = v end)
-    Check("Character macros", function() return S().macroChar end, function(v) S().macroChar = v end)
+    bars[#bars + 1] = Part("Pet bar", function() return S().pet end, function(v) S().pet = v end)
+    Group("bars", "Action bars", bars, "Every action bar and the pet bar.")
+    Group("binds", "Key bindings", {
+        Part("Keyboard", function() return S().keyboard end, function(v) S().keyboard = v end),
+        Part("Gamepad", function() return S().gamepad end, function(v) S().gamepad = v end),
+    }, "Your key bindings.")
+    Group("macros", "Macros", {
+        Part("General macros", function() return S().macroAcc end, function(v) S().macroAcc = v end),
+        Part("Character macros", function() return S().macroChar end, function(v) S().macroChar = v end),
+    }, "Your macros.")
     Check("CVars (Myslot's list)", function() return S().cvars end, function(v) S().cvars = v end,
         "Myslot's own short list of gameplay / UI CVars. For all changed CVars use the Character Setup page.")
-    Head("Import")
-    Check("Force import (ignore bad checksum)", function() return S().force end, function(v) S().force = v end)
-    local allow = Check("Clear before import:", function() return S().allowClear end, function(v) S().allowClear = v; page:Refresh() end,
-        "Empties the ticked parts first, so nothing of the old setup is left over. A backup is made before.")
-    local clr = {}
-    clr[1] = Check("Action bars", function() return S().clearBars end, function(v) S().clearBars = v end, nil, 16)
-    clr[2] = Check("Key bindings", function() return S().clearBinds end, function(v) S().clearBinds = v end, nil, 16)
-    clr[3] = Check("Macros", function() return S().clearMacros end, function(v) S().clearMacros = v end, nil, 16)
 
-    Head("Remove everything now")
+    -- Advanced: folded away by default
+    local adv = CreateFrame("Button", nil, right)
+    adv:SetSize(226, 20)
+    W.Skin(adv, 0.35, 0.12, 0, 0, 0)
+    adv.text = W.Text(adv, 10, 0.8)
+    adv.text:SetPoint("LEFT", 6, 0)
+    adv.text:SetText("ADVANCED")
+    adv.arrow = W.Text(adv, 12, 1)
+    adv.arrow:SetPoint("RIGHT", -6, 0)
+    adv:SetScript("OnClick", function() Toggle("adv") end)
+    W.Tip(adv, "Advanced", "Import options and removing everything at once. Usually not needed.")
+    items[#items + 1] = { w = CreateFrame("Frame", nil, right), h = 8 }   -- gap
+    Add(adv, 28)
+    items[#items].stretch = true
+    local function AdvHead(text)
+        local h = W.Section(right, text)
+        Add(h, 19, 0, "adv")
+    end
+    AdvHead("Import")
+    Check("Force import (ignore bad checksum)", function() return S().force end, function(v) S().force = v end,
+        "Imports a string even when its checksum doesn't match (e.g. a few letters went missing while copying).", 0, "adv")
+    Check("Clear before import", function() return S().allowClear end, function(v) S().allowClear = v; page:Refresh() end,
+        "Empties the ticked parts first, so nothing of the old setup is left over. A backup is made before.", 0, "adv")
+    local clr = {}
+    clr[1] = Check("Action bars", function() return S().clearBars end, function(v) S().clearBars = v end, nil, 18, "adv")
+    clr[2] = Check("Key bindings", function() return S().clearBinds end, function(v) S().clearBinds = v end, nil, 18, "adv")
+    clr[3] = Check("Macros", function() return S().clearMacros end, function(v) S().clearMacros = v end, nil, 18, "adv")
+    for _, c in ipairs(clr) do
+        c:SetActiveWhen(function() return S().allowClear end, "Inactive: Clear before import is off.")
+    end
+    AdvHead("Remove everything now")
     local function Danger(label, what, word)
         local b = W.Button(right, label, 226, 20, function()
             W.Dialog({ title = label, text = ("Type |cffff5050%s|r to confirm. This can't be undone (export a backup first)."):format(word),
                 input = "", ok = "Remove", onOk = function(t)
                     if t == word then D.ClearAll(what) else ns.Print("Not removed - type " .. word .. " to confirm.") end
                 end })
-        end)
-        b:SetPoint("TOPLEFT", 12, y)
-        y = y - 24
+        end, "Asks you to type a word to confirm.")
+        Add(b, 24, 0, "adv")
+        items[#items].stretch = true
     end
     Danger("Remove all action bars", "ACTION", "ACTION")
     Danger("Remove all key bindings", "BINDING", "BINDING")
     Danger("Remove all macros", "MACRO", "MACRO")
+    local function PaintAdv()
+        local r, g, b = W.Accent()
+        adv.arrow:SetText(open.adv and "-" or "+")
+        adv.arrow:SetTextColor(r, g, b, 1)
+    end
+    widgets[#widgets + 1] = { Update = PaintAdv }
+    Reflow()
+    PaintAdv()
 
     -------------------------------------------------------------------------
     -- Middle: text box + buttons
@@ -271,7 +361,7 @@ function ns.pageBuilders.myslot(page)
     status = W.Text(mid, 11, 0.8)
     status:SetPoint("TOPLEFT", 4, -4)
     status:SetPoint("RIGHT", -4, 0)
-    status:SetText("Export your setup or paste a Myslot string")
+    status:SetText("Export your bars, key bindings and macros - or paste a string (Myslot strings work too)")
 
     box = W.TextArea(mid)
     box:SetPoint("TOPLEFT", 0, -22)
@@ -290,7 +380,7 @@ function ns.pageBuilders.myslot(page)
     local function Import()
         if busy then return end
         local text = box:GetText()
-        if not text or strtrim(text) == "" then ns.Print("Paste a Myslot string first."); return end
+        if not text or strtrim(text) == "" then ns.Print("Paste a string first (from here or from Myslot)."); return end
         local s = S()
         local warn = s.allowClear and (s.clearBars or s.clearBinds or s.clearMacros)
             and "\n\n|cffff5050The ticked parts are cleared first.|r" or ""
@@ -320,7 +410,7 @@ function ns.pageBuilders.myslot(page)
     hint:SetPoint("BOTTOMLEFT", 2, 8)
     hint:SetPoint("RIGHT", -2, 0)
     hint:SetWordWrap(true)
-    hint:SetText("Strings are the same as Myslot's: old Myslot strings work here, and these work in Myslot.")
+    hint:SetText("Compatible with Myslot: Myslot strings import here, and these strings import in Myslot.")
 
     -- Shared profiles from chat links
     ns.ShowMyslotText = function(text, title)
@@ -333,8 +423,6 @@ function ns.pageBuilders.myslot(page)
 
     function page:Refresh()
         for _, w in ipairs(widgets) do w:Update() end
-        local on = S().allowClear
-        for _, c in ipairs(clr) do c:SetAlpha(on and 1 or 0.4); c:EnableMouse(on) end
         Paint()
     end
     ns.MyslotPaint = function() Paint() end
