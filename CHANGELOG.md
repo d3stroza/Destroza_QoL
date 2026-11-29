@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.24.1
+- Duo Loot: characters are matched by name only (names with spaces work); the author's duo pair is set up on first login of those characters.
+
 ## v1.24.0
 - Auto: **Duo Loot** - loot is set to Free for All while the group is exactly your duo pair and you lead it; when a third player joins, the previous loot method comes back. "Use current group as duo" saves the pair (off by default).
 

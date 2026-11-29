@@ -11,19 +11,25 @@ ns.DuoLoot = M
 local f = CreateFrame("Frame")
 local EVENTS = { "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_REGEN_ENABLED" }
 
+-- Character names only (the duo is on one realm), compared case-insensitively.
+local function Key(name) return name and strtrim(name):lower() or nil end
 local function FullName(unit)
-    local name, realm = UnitName(unit)
-    if not name then return nil end
-    if not realm or realm == "" then realm = GetNormalizedRealmName and GetNormalizedRealmName() or GetRealmName() end
-    return name .. "-" .. realm
+    local name = UnitName(unit)
+    return name
 end
+
+-- Gerrit's duo pair, set up once on these characters (both accounts)
+local SEED = { "Nilajah Destroza", "Niljin Destoroyah" }
 
 -- you plus exactly one other player, both on the duo list
 local function IsDuo()
     local o = ns.db.duoLoot
     if IsInRaid() or not IsInGroup() or GetNumGroupMembers() ~= 2 then return false end
-    local me, other = FullName("player"), FullName("party1")
-    return me and other and o.names[me] and o.names[other] and true or false
+    local me, other = Key(FullName("player")), Key(FullName("party1"))
+    if not (me and other) then return false end
+    local has = {}
+    for k in pairs(o.names) do has[Key(k)] = true end
+    return has[me] and has[other] and true or false
 end
 
 local function FFA() return Enum and Enum.LootMethod and Enum.LootMethod.Freeforall end
@@ -68,7 +74,7 @@ end
 
 function M.PairText()
     local list = {}
-    for k in pairs(ns.db.duoLoot.names) do list[#list + 1] = (k:match("^(.-)%-") or k) end
+    for k in pairs(ns.db.duoLoot.names) do list[#list + 1] = k end
     table.sort(list)
     return #list > 0 and table.concat(list, " + ") or nil
 end
@@ -81,4 +87,25 @@ function M.Update()
     if on then Update() end
 end
 
-function M.Init() M.Update() end
+function M.Init()
+    local o = ns.db.duoLoot
+    if not o.seeded and not next(o.names) then
+        local me = Key(UnitName("player"))
+        for _, n in ipairs(SEED) do
+            if Key(n) == me then
+                for _, m in ipairs(SEED) do o.names[m] = true end
+                o.enabled = true
+                break
+            end
+        end
+    end
+    o.seeded = true
+    -- pairs saved by v1.24.0 carried the realm: keep the name only
+    local fix = {}
+    for k in pairs(o.names) do
+        local short = k:match("^(.-)%-")
+        if short then fix[k] = short end
+    end
+    for k, short in pairs(fix) do o.names[k] = nil; o.names[short] = true end
+    M.Update()
+end
