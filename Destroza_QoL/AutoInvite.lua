@@ -90,6 +90,19 @@ local function AcceptAllowed(name, guid)
     return false
 end
 
+-- Friend, Battle.net friend, guild member or in your group - whatever the
+-- Accept Group Invites switches say (used by Summons and Block Requests).
+function ns.IsKnownPlayer(name, guid)
+    if not name or not Readable(name) then return false end
+    if guid and not Readable(guid) then guid = nil end
+    local short = ShortName(name)
+    if (guid and C_FriendList and C_FriendList.IsFriend and C_FriendList.IsFriend(guid)) or IsCharFriend(short) then return true end
+    if IsBNetFriendGUID(guid) or IsBNetFriendChar(short) then return true end
+    if (guid and _G.IsGuildMember and IsInGuild() and _G.IsGuildMember(guid)) or IsGuildMember(short) then return true end
+    if UnitInParty(short) or UnitInRaid(short) then return true end
+    return false
+end
+
 local acceptFrame = CreateFrame("Frame")
 local pendingHide = false
 acceptFrame:SetScript("OnEvent", function(self, event, name, _, _, _, _, _, guid)

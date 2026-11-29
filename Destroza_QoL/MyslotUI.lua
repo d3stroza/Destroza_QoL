@@ -220,7 +220,7 @@ function ns.pageBuilders.myslot(page)
         local c = W.Check(right, label, get, set, tip)
         c:SetPoint("TOPLEFT", 12 + (indent or 0), y)
         c:SetPoint("RIGHT", -10, 0)
-        y = y - 19
+        y = y - 22
         widgets[#widgets + 1] = c
         return c
     end

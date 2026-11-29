@@ -1,4 +1,4 @@
--- Destroza QoL - main window (EllesmereUI look): General | Myslot | Character Setup
+-- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot | Gold Icons | Myslot | Character Setup
 local _, ns = ...
 local W = ns.W
 
@@ -18,6 +18,7 @@ local function PaintTabs()
     end
 end
 
+local searchBox, results
 local function ShowPage()
     for key, p in pairs(pages) do
         local on = ns.db.page == key
@@ -29,11 +30,10 @@ end
 ns.ShowPage = ShowPage
 
 -------------------------------------------------------------------------------
--- General page: Accept Group Invites, Auto Role, minimap button
+-- Shared two-column layout for the General and Auto pages
 -------------------------------------------------------------------------------
-local function BuildGeneral(page)
+local function Columns(page)
     local checks = {}
-    local PaintProfCd
     local col1 = CreateFrame("Frame", nil, page)
     col1:SetPoint("TOPLEFT", 8, -8)
     col1:SetPoint("BOTTOMLEFT", 8, 8)
@@ -65,25 +65,36 @@ local function BuildGeneral(page)
         function L.Y() return y end
         return L
     end
+    return col1, col2, Layout(col1), Layout(col2), checks
+end
 
-    local L1 = Layout(col1)
-    local g, s
-    L1.Head("Accept Group Invites")
-    local acc = function(k) return function() return ns.db.accept[k] end, function(v) ns.db.accept[k] = v; ns.UpdateAutoAccept() end end
-    g, s = acc("enabled")
-    L1.Check("Accept invites automatically from ...", g, s, "Only while you are not in a group and not queued in the Dungeon Finder, so you never leave a group by accident.")
-    local accChecks = {}
-    g, s = acc("friends"); accChecks[#accChecks + 1] = L1.Check("Friends", g, s, nil, 16)
-    g, s = acc("bnet"); accChecks[#accChecks + 1] = L1.Check("Battle.net friends", g, s, nil, 16)
-    g, s = acc("guild"); accChecks[#accChecks + 1] = L1.Check("Guild members", g, s, nil, 16)
-    g, s = acc("notify"); accChecks[#accChecks + 1] = L1.Check("Chat message when accepted", g, s, nil, 16)
-    L1.Space(10)
+-------------------------------------------------------------------------------
+-- General page: group death sound, RestedXP, AH, profession cooldowns,
+-- routes, XP per Pull, minimap button
+-------------------------------------------------------------------------------
+local function BuildGeneral(page)
+    local col1, col2, L1, L2, checks = Columns(page)
+    local PaintProfCd
+
     L1.Head("Group Deaths (EllesmereUI)")
     L1.Check("No death sound in battlegrounds", function() return ns.db.bgDeath.mute end,
         function(v) ns.db.bgDeath.mute = v end,
         "EllesmereUI's Announce Group Deaths plays its sound for every raid member who dies - in a battleground "
         .. "that is your whole side. On: no sound inside battlegrounds. Dungeons and raids keep the sound, the "
         .. "on-screen alert stays everywhere.")
+    L1.Space(10)
+    L1.Head("RestedXP")
+    L1.Check("No duplicate target macro after login", function() return ns.db.rxpMacroGuard end,
+        function(v) ns.db.rxpMacroGuard = v end,
+        "Right after login the game has not loaded your macros yet. RestedXP then can't find its RXPTargeting macro "
+        .. "and creates a second one. This holds RestedXP's macro updates back until the macros are loaded.")
+    L1.Space(10)
+    L1.Head("Auction House")
+    L1.Check("Buy single listings from Naowh's Shopping List", function() return ns.db.singleBuy end,
+        function(v) ns.db.singleBuy = v; if ns.SingleBuy then ns.SingleBuy.Refresh() end end,
+        "Naowh's Buy All only buys items sold by amount. Rows that say \"single listings: buy by hand\" get a "
+        .. "button instead: first click finds the cheapest listing, the next click buys it. More than 50 % above "
+        .. "Naowh's last scan: shown in red and it asks once more.")
     L1.Space(10)
     L1.Head("Profession Cooldowns (Naowh)")
     local pcInfo = W.Text(col1, 11, 0.6)
@@ -126,33 +137,6 @@ local function BuildGeneral(page)
         for i = #chars + 1, #pcRows do pcRows[i]:Hide() end
     end
 
-    local L2 = Layout(col2)
-    L2.Head("Auto Role (Warrior)")
-    local rl = function(k) return function() return ns.db.role[k] end, function(v) ns.db.role[k] = v; ns.UpdateAutoRole() end end
-    g, s = rl("enabled")
-    L2.Check("Tank role while specced Protection", g, s, "Most talent points in Protection: role Tank - your group role and your Group Finder roles. Checked on login, on joining a group and when your talents change.")
-    g, s = rl("backToDamage"); L2.Check("Otherwise set role to Damage", g, s, "Arms or Fury: role back to Damage. Off: left as it is.", 16)
-    g, s = rl("notify"); L2.Check("Chat message when the role changes", g, s, nil, 16)
-    L2.Space(10)
-    L2.Head("RestedXP")
-    L2.Check("No duplicate target macro after login", function() return ns.db.rxpMacroGuard end,
-        function(v) ns.db.rxpMacroGuard = v end,
-        "Right after login the game has not loaded your macros yet. RestedXP then can't find its RXPTargeting macro "
-        .. "and creates a second one. This holds RestedXP's macro updates back until the macros are loaded.")
-    L2.Space(10)
-    L2.Head("Auction House")
-    L2.Check("Buy single listings from Naowh's Shopping List", function() return ns.db.singleBuy end,
-        function(v) ns.db.singleBuy = v; if ns.SingleBuy then ns.SingleBuy.Refresh() end end,
-        "Naowh's Buy All only buys items sold by amount. Rows that say \"single listings: buy by hand\" get a "
-        .. "button instead: first click finds the cheapest listing, the next click buys it. More than 50 % above "
-        .. "Naowh's last scan: shown in red and it asks once more.")
-    L2.Space(10)
-    L2.Head("Damage Meter (EllesmereUI)")
-    L2.Check("Current in combat, Overall out of combat", function() return ns.db.dpsSwap.enabled end,
-        function(v) ns.db.dpsSwap.enabled = v; if ns.DPSSwap then ns.DPSSwap.Update() end end,
-        "EllesmereUI's damage meter windows that show Damage Done or DPS switch to Current when a fight starts "
-        .. "and to Overall a second after it ends.")
-    L2.Space(10)
     L2.Head("Routes")
     local boh = W.Button(col2, "Blood of Heroes route", 180, 22, function()
         if ns.BoHRoute then ns.BoHRoute.Toggle() end
@@ -167,15 +151,11 @@ local function BuildGeneral(page)
         .. "and how many such pulls are left to the next level. Hidden at max level.")
     L2.Check("Unlocked: drag the texts to move them", function() return not ns.db.pullXP.locked end,
         function(v) ns.db.pullXP.locked = not v; if ns.PullXP then ns.PullXP.ApplyLock() end end,
-        "Unlocked: a faint frame and a padlock show around the texts and you can drag them. "
-        .. "Click the padlock to lock them. Locked: clicks go through.", 16)
-    L2.Check("Show Mobs to level", function() return ns.db.pullXP.mobs end,
-        function(v) ns.db.pullXP.mobs = v; if ns.PullXP then ns.PullXP.Paint() end end,
-        "A third line: how many mobs are left to the next level, from the average XP of your last "
-        .. "20 killed mobs (quest XP does not count).", 16)
+        "Unlocked: a faint frame shows around the texts and you can drag them. Locked: clicks go through.", 16)
+        :SetActiveWhen(function() return ns.db.pullXP.enabled end, "Inactive: XP per Pull is off.")
     local pxReset = W.Button(col2, "Reset pulls", 90, 20, function()
         if ns.PullXP then ns.PullXP.ResetPulls() end
-    end, "Forget the recorded pulls and mobs, e.g. after switching to another spot.")
+    end, "Forget the recorded pulls, e.g. after switching to another spot.")
     pxReset:SetPoint("TOPLEFT", 28, L2.Y())
     local pxPos = W.Button(col2, "Reset position", 100, 20, function()
         if ns.PullXP then ns.PullXP.ResetPos() end
@@ -191,22 +171,229 @@ local function BuildGeneral(page)
     function page:Refresh()
         for _, c in ipairs(checks) do c:Update() end
         PaintProfCd()
-        local aon = ns.db.accept.enabled
-        for _, c in ipairs(accChecks) do c:SetAlpha(aon and 1 or 0.4); c:EnableMouse(aon) end
     end
 end
 ns.pageBuilders.general = BuildGeneral
+
+-------------------------------------------------------------------------------
+-- Auto page: everything the addon does by itself - group invites, role,
+-- battleground resurrection, damage meter switching
+-------------------------------------------------------------------------------
+local function BuildAuto(page)
+    local _, _, L1, L2, checks = Columns(page)
+    local g, s
+
+    L1.Head("Accept Group Invites")
+    local acc = function(k) return function() return ns.db.accept[k] end, function(v) ns.db.accept[k] = v; ns.UpdateAutoAccept() end end
+    g, s = acc("enabled")
+    L1.Check("Accept invites automatically from ...", g, s, "Only while you are not in a group and not queued in the Dungeon Finder, so you never leave a group by accident.")
+    local accChecks = {}
+    g, s = acc("friends"); accChecks[#accChecks + 1] = L1.Check("Friends", g, s, "Invites from people on your friends list.", 16)
+    g, s = acc("bnet"); accChecks[#accChecks + 1] = L1.Check("Battle.net friends", g, s, "Invites from your Battle.net friends, on any of their characters.", 16)
+    g, s = acc("guild"); accChecks[#accChecks + 1] = L1.Check("Guild members", g, s, "Invites from members of your guild.", 16)
+    g, s = acc("notify"); accChecks[#accChecks + 1] = L1.Check("Chat message when accepted", g, s, "A short line in chat saying whose invite was accepted.", 16)
+    for _, c in ipairs(accChecks) do
+        c:SetActiveWhen(function() return ns.db.accept.enabled end, "Inactive: Accept invites automatically is off.")
+    end
+    L1.Space(10)
+    L1.Head("Battlegrounds")
+    L1.Check("Accept resurrection automatically", function() return ns.db.bgRez.enabled end,
+        function(v) ns.db.bgRez.enabled = v; if ns.BGRez then ns.BGRez.Update() end end,
+        "Only inside battlegrounds: a resurrection from another player is accepted at once, and as a ghost "
+        .. "next to the spirit healer you join its next area resurrection without clicking. Outside "
+        .. "battlegrounds nothing changes.")
+    local rezNotify = L1.Check("Chat message when accepted", function() return ns.db.bgRez.notify end,
+        function(v) ns.db.bgRez.notify = v end, "A short line in chat when a resurrection was accepted for you.", 16)
+    rezNotify:SetActiveWhen(function() return ns.db.bgRez.enabled end, "Inactive: Accept resurrection automatically is off.")
+    L1.Check("Release your spirit automatically", function() return ns.db.bgRez.release end,
+        function(v) ns.db.bgRez.release = v; if ns.Requests then ns.Requests.Update() end end,
+        "Only inside battlegrounds: when you die, your spirit is released at once (like Leatrix Plus). "
+        .. "Not with a Soulstone or Reincarnation - you choose those yourself.")
+    L1.Check("Class colors on enemy nameplates", function() return ns.db.bgDeath.classColors end,
+        function(v) ns.db.bgDeath.classColors = v; if ns.BGClassColors then ns.BGClassColors.Update() end end,
+        "In battlegrounds and arenas EllesmereUI's threat colors (Show Threat Colors) are switched off, so enemy "
+        .. "players keep their class color instead of turning red when they fight you. Leaving switches them back "
+        .. "on; your EllesmereUI setting itself is not changed.")
+
+    L2.Head("Auto Role (Warrior)")
+    local rl = function(k) return function() return ns.db.role[k] end, function(v) ns.db.role[k] = v; ns.UpdateAutoRole() end end
+    g, s = rl("enabled")
+    L2.Check("Tank role while specced Protection", g, s, "Most talent points in Protection: role Tank - your group role and your Group Finder roles. Checked on login, on joining a group and when your talents change.")
+    g, s = rl("backToDamage"); L2.Check("Otherwise set role to Damage", g, s, "Arms or Fury: role back to Damage. Off: left as it is.", 16)
+        :SetActiveWhen(function() return ns.db.role.enabled end, "Inactive: Tank role while specced Protection is off.")
+    g, s = rl("notify"); L2.Check("Chat message when the role changes", g, s, "A short line in chat when your role was changed.", 16)
+        :SetActiveWhen(function() return ns.db.role.enabled end, "Inactive: Tank role while specced Protection is off.")
+    L2.Space(10)
+    L2.Head("Summons")
+    local sm = function(k) return function() return ns.db.summon[k] end, function(v) ns.db.summon[k] = v; if ns.Requests then ns.Requests.Update() end end end
+    g, s = sm("enabled")
+    L2.Check("Accept summons automatically", g, s, "A summon (warlock or meeting stone) is accepted at once. In combat it waits until the fight ends.")
+    g, s = sm("onlyKnown")
+    L2.Check("Only from friends, guild and group", g, s, "Summons from anyone else keep the normal popup.", 16)
+        :SetActiveWhen(function() return ns.db.summon.enabled end, "Inactive: Accept summons automatically is off.")
+    g, s = sm("notify")
+    L2.Check("Chat message when accepted", g, s, "A short line in chat with who summoned you and where to.", 16)
+        :SetActiveWhen(function() return ns.db.summon.enabled end, "Inactive: Accept summons automatically is off.")
+    L2.Space(10)
+    L2.Head("Block Requests From Strangers")
+    local bl = function(k) return function() return ns.db.block[k] end, function(v) ns.db.block[k] = v; if ns.Requests then ns.Requests.Update() end end end
+    g, s = bl("duels"); L2.Check("Decline duels", g, s, "Duel requests from anyone who is not a friend, Battle.net friend, guild or group member are declined.")
+    g, s = bl("party"); L2.Check("Decline group invites", g, s, "Group invites from strangers are declined. Friends and guild members still get the normal popup (or Accept Group Invites).")
+    g, s = bl("guild"); L2.Check("Decline guild invites", g, s, "Guild invites from strangers are declined.")
+    g, s = bl("notify")
+    L2.Check("Chat message when declined", g, s, "A short line in chat for every declined request.", 16)
+        :SetActiveWhen(function() return ns.db.block.duels or ns.db.block.party or ns.db.block.guild end,
+            "Inactive: nothing is declined.")
+    L2.Space(10)
+    L2.Head("Damage Meter (EllesmereUI)")
+    L2.Check("Current in combat, Overall out of combat", function() return ns.db.dpsSwap.enabled end,
+        function(v) ns.db.dpsSwap.enabled = v; if ns.DPSSwap then ns.DPSSwap.Update() end end,
+        "EllesmereUI's damage meter windows that show Damage Done or DPS switch to Current when a fight starts "
+        .. "and to Overall a second after it ends.")
+
+    function page:Refresh()
+        for _, c in ipairs(checks) do c:Update() end
+    end
+end
+ns.pageBuilders.auto = BuildAuto
 
 -------------------------------------------------------------------------------
 -- Window
 -------------------------------------------------------------------------------
 local TABS = {
     { "general", "General" },
+    { "auto", "Auto" },
     { "bags", "Bags & Loot" },
     { "gold", "Gold Icons" },
     { "myslot", "Myslot" },
     { "setup", "Character Setup" },
+    { "notes", "Notes" },
 }
+
+-------------------------------------------------------------------------------
+-- Search: one box over all pages. Typing lists matching options (label and
+-- tooltip text); a click opens the page and flashes the option.
+-------------------------------------------------------------------------------
+local PAGE_NAME = {}
+local MAX_HITS = 10
+
+local function Flash(w)
+    if not w.flash then
+        local t = w:CreateTexture(nil, "BACKGROUND", nil, -1)
+        t:SetPoint("TOPLEFT", -4, 2)
+        t:SetPoint("BOTTOMRIGHT", 4, -2)
+        w.flash = t
+        local ag = t:CreateAnimationGroup()
+        local a = ag:CreateAnimation("Alpha")
+        a:SetFromAlpha(1); a:SetToAlpha(0); a:SetDuration(1.6); a:SetStartDelay(0.3)
+        ag:SetScript("OnFinished", function() t:Hide() end)
+        w.flashAnim = ag
+    end
+    local r, g, b = W.Accent()
+    w.flash:SetColorTexture(r, g, b, 0.25)
+    w.flash:SetAlpha(1)
+    w.flash:Show()
+    w.flashAnim:Stop()
+    w.flashAnim:Play()
+end
+
+local function PaintResults()
+    local q = (searchBox:GetText() or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if q == "" then results:Hide(); return end
+    local hits = {}
+    for _, e in ipairs(W.searchIndex) do
+        if e.page and PAGE_NAME[e.page] then
+            local hay = (e.label .. " " .. (e.tip or "")):lower()
+            local inLabel = e.label:lower():find(q, 1, true)
+            if inLabel or hay:find(q, 1, true) then
+                hits[#hits + 1] = { e = e, rank = inLabel and 0 or 1 }
+            end
+        end
+    end
+    table.sort(hits, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        return a.e.label < b.e.label
+    end)
+    for i = 1, MAX_HITS do
+        local row, h = results.rows[i], hits[i]
+        if h then
+            row.entry = h.e
+            row.text:SetText(("|cff808080%s  >|r  %s"):format(PAGE_NAME[h.e.page], h.e.label))
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+    local n = math.min(#hits, MAX_HITS)
+    results.none:SetShown(n == 0)
+    results:SetHeight(math.max(1, n) * 22 + 8)
+    results:Show()
+end
+
+local function BuildSearch()
+    for _, t in ipairs(TABS) do PAGE_NAME[t[1]] = t[2] end
+    searchBox = CreateFrame("EditBox", nil, frame)
+    searchBox:SetSize(140, 20)
+    searchBox:SetPoint("TOPRIGHT", -80, -9)
+    searchBox:SetAutoFocus(false)
+    searchBox:SetFont(W.FontPath(), 11, "")
+    searchBox:SetTextColor(1, 1, 1, 1)
+    searchBox:SetTextInsets(6, 6, 0, 0)
+    searchBox:SetMaxLetters(40)
+    W.Skin(searchBox, 0.5, 0.15, 0, 0, 0)
+    local hint = W.Text(searchBox, 11, 0.4)
+    hint:SetPoint("LEFT", 6, 0)
+    hint:SetText("Search options ...")
+    searchBox:SetScript("OnTextChanged", function(self)
+        hint:SetShown((self:GetText() or "") == "" and not self:HasFocus())
+        PaintResults()
+    end)
+    searchBox:SetScript("OnEditFocusGained", function() hint:Hide() end)
+    searchBox:SetScript("OnEditFocusLost", function(self) hint:SetShown((self:GetText() or "") == "") end)
+    searchBox:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+    searchBox:SetScript("OnEnterPressed", function(self)
+        local first = results.rows[1]
+        if results:IsShown() and first:IsShown() then first:Click() end
+        self:ClearFocus()
+    end)
+
+    results = CreateFrame("Frame", nil, frame)
+    results:SetPoint("TOPRIGHT", searchBox, "BOTTOMRIGHT", 0, -2)
+    results:SetWidth(320)
+    results:SetFrameStrata("DIALOG")
+    W.Skin(results, 0.98, 0.15)
+    results.rows = {}
+    for i = 1, MAX_HITS do
+        local row = CreateFrame("Button", nil, results)
+        row:SetHeight(22)
+        row:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 22)
+        row:SetPoint("RIGHT", -4, 0)
+        row.hl = row:CreateTexture(nil, "BACKGROUND")
+        row.hl:SetAllPoints()
+        row.hl:SetColorTexture(1, 1, 1, 0.06)
+        row.hl:Hide()
+        row.text = W.Text(row, 11, 0.95)
+        row.text:SetPoint("LEFT", 6, 0)
+        row.text:SetPoint("RIGHT", -6, 0)
+        row:SetScript("OnEnter", function(self) self.hl:Show() end)
+        row:SetScript("OnLeave", function(self) self.hl:Hide() end)
+        row:SetScript("OnClick", function(self)
+            local e = self.entry
+            if not e then return end
+            ns.db.page = e.page
+            ShowPage()
+            results:Hide()
+            searchBox:ClearFocus()
+            if e.w:IsVisible() then Flash(e.w) end
+        end)
+        results.rows[i] = row
+    end
+    results.none = W.Text(results, 11, 0.5)
+    results.none:SetPoint("LEFT", 10, 0)
+    results.none:SetText("Nothing found.")
+    results:Hide()
+    W.CloseOnOutsideClick(results)
+end
 
 local function Build()
     frame = CreateFrame("Frame", "Destroza_QoLFrame", UIParent)
@@ -233,19 +420,21 @@ local function Build()
     for _, t in ipairs(TABS) do
         local key, label = t[1], t[2]
         local tb = CreateFrame("Button", nil, frame)
-        tb:SetSize(140, 30)
+        tb:SetSize(120, 30)
         tb:SetPoint("TOPLEFT", x, -5)
         tb.text = W.Text(tb, 13, 1)
         tb.text:SetPoint("CENTER")
         tb.text:SetJustifyH("CENTER")
         tb.text:SetText(label)
+        -- as wide as the label, so the search box fits on the same line
+        tb:SetWidth(math.ceil(tb.text:GetStringWidth()) + 22)
         tb.under = tb:CreateTexture(nil, "OVERLAY")
         tb.under:SetPoint("BOTTOMLEFT", 10, 0)
         tb.under:SetPoint("BOTTOMRIGHT", -10, 0)
         tb.under:SetHeight(2)
         tb:SetScript("OnClick", function() ns.db.page = key; ShowPage() end)
         tabs[key] = tb
-        x = x + 140
+        x = x + tb:GetWidth()
     end
 
     local close = CreateFrame("Button", nil, frame)
@@ -277,8 +466,12 @@ local function Build()
         p:SetPoint("BOTTOMRIGHT", 0, 0)
         p:Hide()
         pages[key] = p
+        ns.buildingPage = key
         if ns.pageBuilders[key] then ns.pageBuilders[key](p) end
+        ns.buildingPage = nil
     end
+
+    BuildSearch()
 
     frame:SetScript("OnShow", ShowPage)
     frame:Hide()

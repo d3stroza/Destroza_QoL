@@ -118,3 +118,7 @@ function ns.InitMinimap()
     if not TryLibDBIcon() then own = MakeOwnButton() end
     ns.UpdateMinimapButton()
 end
+
+-- Chat shortcut: /dqol opens the window (like a left-click on the minimap button).
+SLASH_DESTROZAQOL1 = "/dqol"
+SlashCmdList.DESTROZAQOL = function() ns.Toggle() end

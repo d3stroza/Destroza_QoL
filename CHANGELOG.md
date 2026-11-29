@@ -1,5 +1,24 @@
 # Patch notes – Destroza QoL
 
+## v1.23.0
+- New **Notes** tab: an Account list plus one to-do list per character, side by side and editable on every character. Click ticks a note, right-click edits it, x deletes it; "Clear done" per list; lists of other characters can be hidden.
+- New **Item notes**: hover an item and press the hotkey (Key Bindings > AddOns > Destroza QoL, Alt+N by default when free). A small popup at the item shows the note to edit, colour or delete. Notes show in the item tooltip and are account-wide.
+- Item Notes overview with search on the Notes tab.
+- Auto: accept **summons** automatically (optionally only from friends, guild and group; waits for combat to end).
+- Auto: **release your spirit** automatically in battlegrounds (not with a Soulstone).
+- Auto: **decline duels, group invites and guild invites from strangers** (friends, Battle.net friends, guild and group stay allowed).
+
+## v1.22.0
+- New **search box** in the window header: finds options, buttons and sliders on every page by name or tooltip text; a click opens the page and highlights the option.
+- Switches now use the same pill look as Destroza Crafts.
+- Options that depend on another one are greyed out while it is off, and their tooltip says why.
+- Tooltips added for options that had none.
+- Tabs are as wide as their label, making room for the search box.
+
+## v1.21.0
+- Battlegrounds: accept resurrections and the spirit healer automatically (off by default), class colours on enemy nameplates, no EllesmereUI death sound.
+- New **Auto** category with all automations.
+
 ## v1.20.0
 - New: **Padlock** on the XP per Pull texts while they are unlocked – click it to lock the position. Unlock again in General → XP per Pull.
 - New: optional **Mobs to level** line – average XP of your last 20 killed mobs and how many mobs are left until level-up (quest XP does not count). On by default, can be turned off in General → XP per Pull.

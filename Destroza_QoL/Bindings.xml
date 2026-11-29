@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="DESTROZAQOL_ITEMNOTE" header="DESTROZAQOL" category="ADDONS">
+        Destroza_QoL_ItemNote()
+    </Binding>
+</Bindings>

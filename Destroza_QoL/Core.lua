@@ -61,9 +61,16 @@ local DEFAULTS = {
     rxpMacroGuard = true,    -- RestedXP: no duplicate RXPTargeting macro after login
     singleBuy = true,        -- Buy buttons for single listings on Naowh's Shopping List
     dpsSwap = { enabled = true }, -- EllesmereUI damage meter: Current in combat, Overall out of it
-    bgDeath = { mute = true },    -- EllesmereUI group death sound: silent in battlegrounds
+    bgDeath = { mute = true, classColors = true },    -- EllesmereUI group death sound: silent in battlegrounds
+    bgRez = { enabled = false, notify = true, release = false }, -- battlegrounds: accept resurrections and the spirit healer automatically; release on death
+    summon = { enabled = false, onlyKnown = true, notify = true }, -- accept summons (only from friends, guild, group)
+    block = { duels = false, party = false, guild = false, notify = true }, -- decline requests from strangers
+    -- Notes (account data, not part of the settings profiles)
+    notes = { lists = { global = {} }, chars = {}, hidden = {}, view = "lists" },
+    itemNotes = {},              -- [itemID] = { text = "...", color = "ffd200", name = "...", icon = id }
+    itemNotesTooltip = true,     -- show item notes in item tooltips
     profCd = { hide = {} },       -- Naowh profession cooldowns: characters never shown
-    pullXP = { enabled = true, locked = false, mobs = true }, -- XP per Pull / Pulls / Mobs to level texts (pos = where moved to)
+    pullXP = { enabled = true, locked = false }, -- XP per Pull / Pulls to level texts (pos = where moved to)
     minimap = { hide = false, minimapPos = 200 },
     page = "general",
 }
@@ -90,7 +97,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         -- account-wide settings profiles (Myslot strings etc. stay account data)
         DestrozaProfiles.Init({
             id = "qol", title = "Destroza QoL", addon = ADDON,
-            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "minimap", "dpsSwap", "bgDeath", "profCd", "pullXP" },
+            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip" },
         }, Destroza_QoLDB)
         Fill(Destroza_QoLDB, DEFAULTS)
         ns.db = Destroza_QoLDB
@@ -110,6 +117,10 @@ f:SetScript("OnEvent", function(self, event, arg1)
         if ns.InitXPReset then ns.InitXPReset() end
         if ns.DPSSwap then ns.DPSSwap.Init() end
         if ns.BGDeathSound then ns.BGDeathSound.Init() end
+        if ns.BGRez then ns.BGRez.Init() end
+        if ns.Requests then ns.Requests.Init() end
+        if ns.Notes then ns.Notes.Init() end
+        if ns.BGClassColors then ns.BGClassColors.Init() end
         if ns.ProfCooldowns then ns.ProfCooldowns.Init() end
         if ns.PullXP then ns.PullXP.Init() end
         if ns.BoHRoute then ns.BoHRoute.Init() end
