@@ -74,8 +74,7 @@ local function NaowhValues(link, itemID, isBound)
             yours = P.DisenchantDeals.MeetsSkill(required) and disenchant or false
         end
     end
-    local best = Worth.Best(vendor, auction, yours)
-    return { vendor = vendor, auction = auction or nil, disenchant = yours or nil }, best
+    return { vendor = vendor, auction = auction or nil, disenchant = yours or nil }
 end
 
 local function AuctionatorValues(link, isBound)
@@ -99,11 +98,28 @@ end
 local cache = {}
 local dirty = false   -- prices changed while no bag was open
 
-local function Highest(values)
+-- The best way to sell. Ties go to the surer gold (vendor > auction >
+-- disenchant). The auction house must pay more than our own margin (per item
+-- or per full stack, after the 5% cut) to beat a vendor; below that it ranks
+-- just under the vendor, so disenchanting can still win.
+local function Highest(values, link)
+    local d = db()
+    local margin = d.auctionMargin or 0
+    if margin > 0 and d.marginMode == "stack" then
+        local stack = select(8, GetItemInfo(link))
+        margin = margin / math.max(tonumber(stack) or 1, 1)
+    end
     local best, bestValue
     for _, m in ipairs(G.METHODS) do
         local v = values[m]
-        if type(v) == "number" and v > 0 and (not bestValue or v > bestValue) then best, bestValue = m, v end
+        if type(v) == "number" and v > 0 then
+            local score = v
+            if m == "auction" and margin > 0 then
+                local vendor = values.vendor or 0
+                if vendor > 0 and v > vendor and v - vendor <= margin then score = vendor - 0.5 end
+            end
+            if not bestValue or score > bestValue then best, bestValue = m, score end
+        end
     end
     return best
 end
@@ -115,9 +131,9 @@ local function BestMethod(link, count, isBound)
     local key = link .. (isBound and ":b" or "")
     local hit = cache[key]
     if not hit then
-        local ok, values, best = pcall(NaowhValues, link, itemID, isBound)
-        if not ok or not values then values, best = AuctionatorValues(link, isBound), nil end
-        best = best or Highest(values)
+        local ok, values = pcall(NaowhValues, link, itemID, isBound)
+        if not ok or not values then values = AuctionatorValues(link, isBound) end
+        local best = Highest(values, link)
         hit = { best = best, values = values }
         cache[key] = hit
     end

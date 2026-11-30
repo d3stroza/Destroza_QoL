@@ -22,6 +22,7 @@ local CORNER = { { "TOPLEFT", "Top left" }, { "TOP", "Top" }, { "TOPRIGHT", "Top
 local TIP = { { "off", "Off" }, { "bottomline", "Last line, with value" }, { "topleft", "Before the name" },
     { "topright", "Top right corner" }, { "bottomright", "Bottom right corner" } }
 local VALUE = { { "stack", "Whole stack" }, { "each", "Per item" }, { "both", "Both" } }
+local MARGIN = { { "item", "Per item" }, { "stack", "Per full stack" } }
 local CATS = { { "off", "Off" }, { "view", "Own view \"Gold\"" }, { "inline", "Extra categories" } }
 
 local function Icon(method, size)
@@ -147,6 +148,18 @@ function ns.pageBuilders.gold(page)
     A.Space(6)
     A.Slider("Only items worth at least", 0, 200000, 5000, function() return D().minValue end,
         function(v) D().minValue = v end, GoldText, "Cheaper items get no icon. Off = every item.", W.EditMoney)
+    A.Slider("Auction must beat vendor by", 0, 100000, 100, function() return D().auctionMargin or 0 end,
+        function(v) D().auctionMargin = v end, function(c)
+            if c == 0 then return "off" end
+            local g, si = math.floor(c / 10000), math.floor(c / 100) % 100
+            return g > 0 and (si > 0 and ("%dg %ds"):format(g, si) or ("%dg"):format(g)) or ("%ds"):format(si)
+        end,
+        "If the Auction House (after its 5% cut) pays less than this over a vendor, Vendor is shown - "
+        .. "selling to a vendor is instant and sure. Off = the higher price wins. "
+        .. "Destroza's own setting - Naowh's Auction Margin is not used.", W.EditMoney)
+    A.Drop("Margin counts", MARGIN, "marginMode",
+        "Per item: the margin is for one item. Per full stack: for a full stack (e.g. 20 Heavy Stones), "
+        .. "so cheap items that stack high still go to the Auction House.")
     A.Space(4)
     A.Drop("Disenchant needs my skill", SKILL, "deSkill",
         "When Disenchant only counts if your own Enchanting skill is high enough. "

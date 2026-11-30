@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.26.4
+- Gold Icons: new setting "Auction must beat vendor by" (after the AH cut), counted per item or per full stack. Gold Icons no longer use Naowh's hidden Auction Margin, which also applied while Naowh's "Best Way to Sell" was off.
+
 ## v1.26.3
 - Addon icon without the round frame (only the symbol).
 
