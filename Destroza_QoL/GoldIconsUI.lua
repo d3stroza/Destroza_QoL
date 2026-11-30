@@ -169,8 +169,9 @@ function ns.pageBuilders.gold(page)
         function(v) D().minValue = v end, "Cheaper items get no icon.", "minValueOn")
     local margin = A.Money("Auction must beat vendor by", function() return D().auctionMargin or 0 end,
         function(v) D().auctionMargin = v end,
-        "If the Auction House (after its 5% cut) pays less than this over a vendor, Vendor is shown - "
+        "If the Auction House pays less than this over a vendor, Vendor is shown - "
         .. "selling to a vendor is instant and sure. Off = the higher price wins. "
+        .. "Counted after the 5% Auction House cut (the tooltip shows the price before the cut, like Naowh). "
         .. "Destroza's own setting - Naowh's Auction Margin is not used.", "auctionMarginOn")
     local marginMode = A.Drop("Margin counts", MARGIN, "marginMode",
         "Per item: the margin is for one item. Per full stack: for a full stack (e.g. 20 Heavy Stones), "

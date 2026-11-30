@@ -74,7 +74,7 @@ local function NaowhValues(link, itemID, isBound)
             yours = P.DisenchantDeals.MeetsSkill(required) and disenchant or false
         end
     end
-    return { vendor = vendor, auction = auction or nil, disenchant = yours or nil }
+    return { vendor = vendor, auction = auction or nil, disenchant = yours or nil, auctionGross = auction and each or nil }
 end
 
 local function AuctionatorValues(link, isBound)
@@ -84,6 +84,7 @@ local function AuctionatorValues(link, isBound)
         local ok, price = pcall(api.GetAuctionPriceByItemLink, "Destroza_QoL", link)
         if ok and type(price) == "number" and price > 0 then
             values.auction = math.floor(price * 0.95)
+            values.auctionGross = price
         end
     end
     return values
@@ -141,7 +142,10 @@ local function BestMethod(link, count, isBound)
     if not best then return nil end
     local each = hit.values[best] or 0
     local total = (best == "disenchant") and each or each * count
-    return best, total, each
+    -- shown like the market price (before the cut); decisions use the net value
+    local showEach = (best == "auction" and hit.values.auctionGross) or each
+    local showTotal = (best == "disenchant") and showEach or showEach * count
+    return best, total, each, showTotal, showEach
 end
 
 -- The method an item gets with the current settings, or nil.
@@ -151,9 +155,9 @@ function G.Evaluate(link, count, isBound)
     if dirty then wipe(cache); dirty = false end
     if isBound and d.hideSoulbound then return nil end
     if d.hideGrey and select(3, GetItemInfo(link)) == 0 then return nil end
-    local method, value, each = BestMethod(link, count, isBound)
+    local method, value, each, showValue, showEach = BestMethod(link, count, isBound)
     if not method or not d.show[method] or (value or 0) < (d.minValueOn and d.minValue or 0) then return nil end
-    return method, value, each
+    return method, showValue, showEach
 end
 
 -------------------------------------------------------------------------------
