@@ -57,7 +57,9 @@ local function NaowhValues(link, itemID, isBound)
     local nf, Market, Worth = Naowh()
     if not nf then return nil end
     local vendor = VendorPrice(link)
-    local each = nf.AuctionPrice and nf.AuctionPrice(itemID)
+    local each, at
+    if nf.AuctionPrice then each, at = nf.AuctionPrice(itemID) end
+    if each and not at and nf.AuctionScanTime then at = nf.AuctionScanTime() end
     local auction = each and Market.AfterCut(each)
     if isBound then auction = false end
     local disenchant, required = NaowhDisenchant(nf, link, itemID)
@@ -74,7 +76,8 @@ local function NaowhValues(link, itemID, isBound)
             yours = P.DisenchantDeals.MeetsSkill(required) and disenchant or false
         end
     end
-    return { vendor = vendor, auction = auction or nil, disenchant = yours or nil, auctionGross = auction and each or nil }
+    return { vendor = vendor, auction = auction or nil, disenchant = yours or nil, auctionGross = auction and each or nil,
+        auctionAt = auction and at or nil }
 end
 
 local function AuctionatorValues(link, isBound)
@@ -145,7 +148,7 @@ local function BestMethod(link, count, isBound)
     -- shown like the market price (before the cut); decisions use the net value
     local showEach = (best == "auction" and hit.values.auctionGross) or each
     local showTotal = (best == "disenchant") and showEach or showEach * count
-    return best, total, each, showTotal, showEach
+    return best, total, each, showTotal, showEach, hit.values.auctionAt
 end
 
 -- The method an item gets with the current settings, or nil.
@@ -155,9 +158,9 @@ function G.Evaluate(link, count, isBound)
     if dirty then wipe(cache); dirty = false end
     if isBound and d.hideSoulbound then return nil end
     if d.hideGrey and select(3, GetItemInfo(link)) == 0 then return nil end
-    local method, value, each, showValue, showEach = BestMethod(link, count, isBound)
+    local method, value, each, showValue, showEach, at = BestMethod(link, count, isBound)
     if not method or not d.show[method] or (value or 0) < (d.minValueOn and d.minValue or 0) then return nil end
-    return method, showValue, showEach
+    return method, showValue, showEach, at
 end
 
 -------------------------------------------------------------------------------
@@ -302,6 +305,14 @@ end
 
 local function Money(c) return (GetMoneyString and GetMoneyString(c, true)) or tostring(c) end
 
+-- "11m", "3h", "2d" - how old the auction price is
+local function Age(t)
+    local sec = math.max(0, (GetServerTime and GetServerTime() or time()) - t)
+    if sec < 3600 then return math.max(1, math.floor(sec / 60)) .. "m" end
+    if sec < 86400 then return math.floor(sec / 3600) .. "h" end
+    return math.floor(sec / 86400) .. "d"
+end
+
 local function ValueText(mode, total, each, count, method)
     if count <= 1 or method == "disenchant" or not each then return Money(total) end
     if mode == "each" then return Money(each) .. " each" end
@@ -316,7 +327,7 @@ local function OnTooltip(tooltip)
     local _, link = tooltip:GetItem()
     if not link then return end
     local count = StackCount(tooltip)
-    local method, value, each = G.Evaluate(link, count, IsSoulbound(tooltip))
+    local method, value, each, at = G.Evaluate(link, count, IsSoulbound(tooltip))
     if not method then return end
     local name = tooltip:GetName()
     local icon = IconString(method, d.tooltipSize)
@@ -336,6 +347,9 @@ local function OnTooltip(tooltip)
             .. ValueText(d.tooltipValue, value, each, count, method) .. "|r", 1, 0.82, 0)
     elseif mode == "bottomright" then
         tooltip:AddDoubleLine(" ", icon)
+    end
+    if d.tooltipAge and at then
+        tooltip:AddDoubleLine(" ", "Last scan " .. Age(at) .. " ago", 1, 1, 1, 0.5, 0.5, 0.5)
     end
     tooltip:Show()
 end

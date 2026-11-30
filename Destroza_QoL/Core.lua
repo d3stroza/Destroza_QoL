@@ -59,6 +59,7 @@ local DEFAULTS = {
         tooltipMode   = "bottomline", -- "off", "topleft", "topright", "bottomline", "bottomright"
         tooltipSize   = 16,
         tooltipSpacer = true,
+        tooltipAge    = true,        -- "Last scan 11m ago" under the line (auction prices)
         tooltipValue  = "stack",     -- "stack", "each", "both"
         categoryMode  = "view",      -- "off", "view", "inline"
     },

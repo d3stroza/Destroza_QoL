@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.26.8
+- Gold Icons: new option "Show scan age" (Tooltip, on by default) - a short right-aligned line under the Gold line, e.g. "Last scan 11m ago", when an Auction House price is known.
+
 ## v1.26.7
 - Gold Icons: the tooltip shows the Auction House price before the 5% cut, the same as Naowh's Market Price. Which way is best is still decided with the price after the cut.
 

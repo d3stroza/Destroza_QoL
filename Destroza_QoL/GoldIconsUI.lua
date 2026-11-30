@@ -194,6 +194,9 @@ function ns.pageBuilders.gold(page)
     local tipSize = B.Slider("Icon size", 10, 28, 1, function() return D().tooltipSize end, function(v) D().tooltipSize = v end)
     local spacer = B.Check("Empty line before it", function() return D().tooltipSpacer end, function(v) D().tooltipSpacer = v end,
         "Sets the icon apart from the rest of the tooltip.")
+    local tipAge = B.Check("Show scan age", function() return D().tooltipAge end, function(v) D().tooltipAge = v end,
+        "A short line under it, on the right: how old the Auction House price is (e.g. \"Last scan 11m ago\"). "
+        .. "Only when an Auction House price is known.")
     local tipValue = B.Drop("Value for stacks", VALUE, "tooltipValue", "Only for \"Last line, with value\".")
     B.Head("Bag categories (EllesmereUI Bags)")
     local catDrop = B.Drop("Sort into Sell / Market / Disenchant", CATS, "categoryMode",
@@ -219,6 +222,7 @@ function ns.pageBuilders.gold(page)
     local TIPOFF = "Inactive: \"Show in tooltip\" is Off."
     Rule(tipSize, function() return D().tooltipMode ~= "off" end, TIPOFF)
     Rule(spacer, function() return D().tooltipMode ~= "off" end, TIPOFF)
+    Rule(tipAge, function() return D().tooltipMode ~= "off" end, TIPOFF)
     Rule(tipValue, function() return D().tooltipMode == "bottomline" end, "Inactive: only for \"Last line, with value\".")
     Rule(catDrop, function() return G.CategoriesSupported() end, "Inactive: needs EllesmereUI Bags.")
 
