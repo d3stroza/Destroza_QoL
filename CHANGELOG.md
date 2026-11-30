@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.26.9
+- Gold Icons: two new bag slot options - "Only Disenchant icons" and "Only on characters with Enchanting". The tooltip is not affected by either.
+
 ## v1.26.8
 - Gold Icons: new option "Show scan age" (Tooltip, on by default) - a short right-aligned line under the Gold line, e.g. "Last scan 11m ago", when an Auction House price is known.
 

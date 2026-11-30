@@ -187,6 +187,12 @@ function ns.pageBuilders.gold(page)
     local B = Panel(false, 452)
     B.Head("Bag slots")
     local slots = B.Check("Icon on the bag slot", function() return D().showOnSlots end, function(v) D().showOnSlots = v end)
+    local onlyDE = B.Check("Only Disenchant icons", function() return D().slotsOnlyDisenchant end,
+        function(v) D().slotsOnlyDisenchant = v end,
+        "Bag slots only show the Disenchant icon. The tooltip still shows every way to sell.", 16)
+    local enchOnly = B.Check("Only on characters with Enchanting", function() return D().slotsEnchanterOnly end,
+        function(v) D().slotsEnchanterOnly = v end,
+        "No bag slot icons on characters without Enchanting. The tooltip still shows on every character.", 16)
     local corner = B.Drop("Position", CORNER, "corner")
     local size = B.Slider("Size", 8, 24, 1, function() return D().size end, function(v) D().size = v end)
     B.Head("Tooltip")
@@ -217,6 +223,8 @@ function ns.pageBuilders.gold(page)
     end
     Rule(marginMode, function() return D().auctionMarginOn end, "Inactive: \"Auction must beat vendor by\" is off.")
     Rule(deSkill, function() return D().show.disenchant end, "Inactive: Disenchant icons are off.")
+    Rule(onlyDE, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
+    Rule(enchOnly, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
     Rule(corner, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
     Rule(size, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
     local TIPOFF = "Inactive: \"Show in tooltip\" is Off."

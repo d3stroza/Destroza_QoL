@@ -178,10 +178,27 @@ local function ApplyLook(btn, tex)
     tex:SetPoint(c, btn, c, x, y)
 end
 
+-- Disenchant (spell 13262) is known by every character with Enchanting
+local function IsEnchanter()
+    local known = IsPlayerSpell or IsSpellKnown
+    return known and known(13262) and true or false
+end
+G.IsEnchanter = IsEnchanter
+
+-- What the bag slot shows: the tooltip's verdict, filtered by the slot options
+local function SlotMethod(link, count, isBound)
+    local d = db()
+    if not d.showOnSlots then return nil end
+    if d.slotsEnchanterOnly and not IsEnchanter() then return nil end
+    local method = G.Evaluate(link, count, isBound)
+    if d.slotsOnlyDisenchant and method ~= "disenchant" then return nil end
+    return method
+end
+
 local function SetIcon(btn, link, count, isBound)
     if not btn then return end
     local tex = tracked[btn]
-    local method = db().showOnSlots and G.Evaluate(link, count, isBound) or nil
+    local method = SlotMethod(link, count, isBound)
     if not method then
         if tex then tex:Hide() end
         return
