@@ -48,7 +48,9 @@ local DEFAULTS = {
         hideGrey      = true,
         hideSoulbound = false,
         deSkill       = "bound",     -- "bound", "always", "never"
+        minValueOn    = false,
         minValue      = 0,           -- copper
+        auctionMarginOn = false,
         auctionMargin = 0,           -- copper the AH must beat a vendor by
         marginMode    = "item",      -- "item" or "stack" (a full stack)
         showOnSlots   = false,
@@ -102,6 +104,12 @@ f:SetScript("OnEvent", function(self, event, arg1)
             id = "qol", title = "Destroza QoL", addon = ADDON,
             keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip", "duoLoot" },
         }, Destroza_QoLDB)
+        -- money settings got an on/off switch: on if a value was set before
+        local gold = Destroza_QoLDB.gold
+        if gold then
+            if gold.minValueOn == nil then gold.minValueOn = (gold.minValue or 0) > 0 end
+            if gold.auctionMarginOn == nil then gold.auctionMarginOn = (gold.auctionMargin or 0) > 0 end
+        end
         Fill(Destroza_QoLDB, DEFAULTS)
         ns.db = Destroza_QoLDB
         Destroza_QoLCharDB = Destroza_QoLCharDB or {}

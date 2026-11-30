@@ -475,14 +475,26 @@ local COINS = {
     { key = "s", icon = "Interface\\MoneyFrame\\UI-SilverIcon", w = 30, max = 2 },
     { key = "c", icon = "Interface\\MoneyFrame\\UI-CopperIcon", w = 30, max = 2 },
 }
-function W.Money(parent, label, get, set, tip)
+function W.Money(parent, label, get, set, tip, isOn, setOn)
     local row = CreateFrame("Frame", nil, parent)
-    row:SetHeight(22)
-    row.SetActiveWhen = SetActiveWhen
-    local text = W.Text(row, 11, 0.9)
-    text:SetPoint("LEFT", 0, 0)
-    text:SetText(label)
-    row.label = text
+    row:SetHeight(46)
+    -- greying is passed on to the switch and the boxes (not the row, or it dims twice)
+    function row:SetActiveWhen(fn, reason)
+        self.activeFn, self.inactiveReason = fn, reason
+        self:Update()
+        return self
+    end
+    -- top line: label + switch
+    local check = W.Check(row, label, isOn, setOn, tip)
+    check:SetPoint("TOPLEFT", 0, 0)
+    check:SetPoint("TOPRIGHT", 0, 0)
+    row.check = check
+    -- line below: the three boxes, greyed while the switch is off
+    local line = CreateFrame("Frame", nil, row)
+    line:SetHeight(20)
+    line:SetPoint("TOPLEFT", check, "BOTTOMLEFT", 16, -4)
+    line:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+    line.inactiveReason = "Inactive: the switch above is off."
 
     local boxes = {}
     local function Split(v)
@@ -502,17 +514,16 @@ function W.Money(parent, label, get, set, tip)
         Show()
     end
     local prev
-    for i = #COINS, 1, -1 do
-        local info = COINS[i]
-        local icon = row:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(13, 13)
-        icon:SetTexture(info.icon)
-        if prev then icon:SetPoint("RIGHT", prev, "LEFT", -8, 0) else icon:SetPoint("RIGHT", row, "RIGHT", 0, 0) end
-        local box = W.Input(row, info.w, 20)
-        box:SetPoint("RIGHT", icon, "LEFT", -3, 0)
+    for _, info in ipairs(COINS) do
+        local box = W.Input(line, info.w, 20)
+        if prev then box:SetPoint("LEFT", prev, "RIGHT", 8, 0) else box:SetPoint("LEFT", line, "LEFT", 0, 0) end
         box:SetJustifyH("RIGHT")
         box:SetNumeric(true)
         box:SetMaxLetters(info.max)
+        local icon = line:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(13, 13)
+        icon:SetTexture(info.icon)
+        icon:SetPoint("LEFT", box, "RIGHT", 3, 0)
         box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
         box:SetScript("OnEscapePressed", function(self) self.undo = true; self:ClearFocus() end)
         box:HookScript("OnEditFocusGained", function(self) self.undo = nil; self:HighlightText() end)
@@ -520,23 +531,35 @@ function W.Money(parent, label, get, set, tip)
             self:HighlightText(0, 0)
             if self.undo then self.undo = nil; Show() else Apply() end
         end)
-        Tip(box, label, tip, row)
+        Tip(box, label, tip, line)
         boxes[info.key] = box
-        prev = box
+        prev = icon
     end
     -- Tab jumps gold -> silver -> copper -> gold
     local order = { boxes.g, boxes.s, boxes.c }
     for i, b in ipairs(order) do
         b:SetScript("OnTabPressed", function() order[i % 3 + 1]:SetFocus() end)
     end
-    text:SetPoint("RIGHT", boxes.g, "LEFT", -8, 0)
 
     function row:Update()
-        ApplyActive(self)
-        for _, b in pairs(boxes) do b:EnableMouse(not self.inactive) end
+        local rowOn = not self.activeFn or (self.activeFn() and true or false)
+        self.inactive = not rowOn
+        check.activeFn, check.inactiveReason = self.activeFn, self.inactiveReason
+        check:Update()
+        local on = rowOn and isOn() and true or false
+        line.inactive = not on
+        line.inactiveReason = rowOn and "Inactive: the switch above is off." or self.inactiveReason
+        line:SetAlpha(on and 1 or W.INACTIVE_A)
+        for _, b in pairs(boxes) do
+            if not on and b:HasFocus() then b:ClearFocus() end
+            b:EnableKeyboard(on)
+        end
         if not (boxes.g:HasFocus() or boxes.s:HasFocus() or boxes.c:HasFocus()) then Show() end
     end
-    Tip(row, label, tip)
+    for _, b in pairs(boxes) do
+        b:HookScript("OnMouseDown", function(self) if line.inactive then self:ClearFocus() end end)
+        b:HookScript("OnEditFocusGained", function(self) if line.inactive then self:ClearFocus() end end)
+    end
     W.Index(row, label, tip)
     Show()
     return row

@@ -93,36 +93,45 @@ function ns.pageBuilders.gold(page)
             widgets[#widgets + 1] = s
             return s
         end
-        function L.Money(label, get, set, tip)
+        function L.Money(label, get, set, tip, onKey)
             y = y - 2
-            local m = W.Money(p, label, get, function(v) set(v); G.Changed() end, tip)
+            local m = W.Money(p, label, get, function(v) set(v); G.Changed() end, tip,
+                function() return D()[onKey] end, function(v) D()[onKey] = v; Changed() end)
             m:SetPoint("TOPLEFT", 14, y)
             m:SetPoint("RIGHT", -14, 0)
-            y = y - 30
+            y = y - 50
             widgets[#widgets + 1] = m
             return m
         end
         function L.Drop(label, list, key, tip)
             local texts, byText, byKey = Choices(list)
-            local t = W.Text(p, 11, 0.9)
-            t:SetPoint("TOPLEFT", 14, y - 4)
+            local h = CreateFrame("Frame", nil, p)
+            h:SetHeight(22)
+            h:SetPoint("TOPLEFT", 14, y)
+            h:SetPoint("RIGHT", -14, 0)
+            local t = W.Text(h, 11, 0.9)
+            t:SetPoint("LEFT", 0, 0)
             t:SetText(label)
-            local dd = W.Dropdown(p, 210, function() return texts end,
+            local dd = W.Dropdown(h, 210, function() return texts end,
                 function() return byKey[D()[key]] end,
                 function(v) D()[key] = byText[v]; Changed() end)
-            dd:SetPoint("TOPRIGHT", -14, y)
-            if tip then
-                dd:HookScript("OnEnter", function(self)
-                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(label, 1, 1, 1)
-                    GameTooltip:AddLine(tip, 0.85, 0.85, 0.85, true)
-                    GameTooltip:Show()
-                end)
-                dd:HookScript("OnLeave", GameTooltip_Hide)
+            dd:SetPoint("RIGHT", 0, 0)
+            t:SetPoint("RIGHT", dd, "LEFT", -8, 0)
+            t:SetWordWrap(false)
+            W.Tip(dd, label, tip, h)
+            h.SetActiveWhen = function(self, fn, reason)
+                self.activeFn, self.inactiveReason = fn, reason
+                W.ApplyActive(self)
+                return self
+            end
+            function h:OnActiveChanged(on) dd:EnableMouse(on) end
+            function h:Update()
+                W.ApplyActive(self)
+                if dd.Update then dd:Update() end
             end
             y = y - 30
-            widgets[#widgets + 1] = dd
-            return dd
+            widgets[#widgets + 1] = h
+            return h
         end
         function L.Note(text)
             local n = W.Text(p, 10, W.DIM_A)
@@ -142,32 +151,32 @@ function ns.pageBuilders.gold(page)
     -------------------------------------------------------------------------
     local A = Panel(true, 452)
     A.Head("Which items get an icon")
-    A.Check("Gold Icons on", function() return D().enabled end, function(v) D().enabled = v; G.Update() end,
+    A.Check("Gold Icons on", function() return D().enabled end, function(v) D().enabled = v; G.Update(); page:Refresh() end,
         "Off: no icons, no tooltip line, no Gold categories - and nothing runs in the background.")
     A.Space(4)
+    local shows = {}
     for _, m in ipairs(G.METHODS) do
-        A.Check(Icon(m) .. "  " .. G.INFO[m].label, function() return D().show[m] end,
+        shows[m] = A.Check(Icon(m) .. "  " .. G.INFO[m].label, function() return D().show[m] end,
             function(v) D().show[m] = v end, nil, 16)
     end
     A.Space(4)
-    A.Check("Not on grey items", function() return D().hideGrey end, function(v) D().hideGrey = v end,
+    local grey = A.Check("Not on grey items", function() return D().hideGrey end, function(v) D().hideGrey = v end,
         "Grey items only sell to a vendor anyway.")
-    A.Check("Not on soulbound items", function() return D().hideSoulbound end, function(v) D().hideSoulbound = v end,
+    local bound = A.Check("Not on soulbound items", function() return D().hideSoulbound end, function(v) D().hideSoulbound = v end,
         "Soulbound items can't go to the Auction House.")
     A.Space(6)
-    A.Money("Only items worth at least", function() return D().minValue end,
-        function(v) D().minValue = v end, "Cheaper items get no icon. 0 = every item.")
-    A.Space(4)
-    A.Money("Auction must beat vendor by", function() return D().auctionMargin or 0 end,
+    local minV = A.Money("Only items worth at least", function() return D().minValue end,
+        function(v) D().minValue = v end, "Cheaper items get no icon.", "minValueOn")
+    local margin = A.Money("Auction must beat vendor by", function() return D().auctionMargin or 0 end,
         function(v) D().auctionMargin = v end,
         "If the Auction House (after its 5% cut) pays less than this over a vendor, Vendor is shown - "
-        .. "selling to a vendor is instant and sure. 0 = the higher price wins. "
-        .. "Destroza's own setting - Naowh's Auction Margin is not used.")
-    A.Drop("Margin counts", MARGIN, "marginMode",
+        .. "selling to a vendor is instant and sure. Off = the higher price wins. "
+        .. "Destroza's own setting - Naowh's Auction Margin is not used.", "auctionMarginOn")
+    local marginMode = A.Drop("Margin counts", MARGIN, "marginMode",
         "Per item: the margin is for one item. Per full stack: for a full stack (e.g. 20 Heavy Stones), "
         .. "so cheap items that stack high still go to the Auction House.")
     A.Space(4)
-    A.Drop("Disenchant needs my skill", SKILL, "deSkill",
+    local deSkill = A.Drop("Disenchant needs my skill", SKILL, "deSkill",
         "When Disenchant only counts if your own Enchanting skill is high enough. "
         .. "\"Only for soulbound items\": others can be mailed to an alt or a friend, so they count either way.")
 
@@ -176,29 +185,45 @@ function ns.pageBuilders.gold(page)
     -------------------------------------------------------------------------
     local B = Panel(false, 452)
     B.Head("Bag slots")
-    B.Check("Icon on the bag slot", function() return D().showOnSlots end, function(v) D().showOnSlots = v end)
-    B.Drop("Position", CORNER, "corner")
-    B.Slider("Size", 8, 24, 1, function() return D().size end, function(v) D().size = v end)
+    local slots = B.Check("Icon on the bag slot", function() return D().showOnSlots end, function(v) D().showOnSlots = v end)
+    local corner = B.Drop("Position", CORNER, "corner")
+    local size = B.Slider("Size", 8, 24, 1, function() return D().size end, function(v) D().size = v end)
     B.Head("Tooltip")
-    B.Drop("Show in tooltip", TIP, "tooltipMode")
-    B.Slider("Icon size", 10, 28, 1, function() return D().tooltipSize end, function(v) D().tooltipSize = v end)
-    B.Check("Empty line before it", function() return D().tooltipSpacer end, function(v) D().tooltipSpacer = v end,
+    local tipMode = B.Drop("Show in tooltip", TIP, "tooltipMode")
+    local tipSize = B.Slider("Icon size", 10, 28, 1, function() return D().tooltipSize end, function(v) D().tooltipSize = v end)
+    local spacer = B.Check("Empty line before it", function() return D().tooltipSpacer end, function(v) D().tooltipSpacer = v end,
         "Sets the icon apart from the rest of the tooltip.")
-    B.Drop("Value for stacks", VALUE, "tooltipValue", "Only for \"Last line, with value\".")
+    local tipValue = B.Drop("Value for stacks", VALUE, "tooltipValue", "Only for \"Last line, with value\".")
     B.Head("Bag categories (EllesmereUI Bags)")
     local catDrop = B.Drop("Sort into Sell / Market / Disenchant", CATS, "categoryMode",
         "Own view: an entry \"Gold\" in the bags' sidebar. Extra categories: three groups at the end of your normal bag view.")
     local catNote = B.Note("")
 
+    -- Options without effect are greyed out; the tooltip says why.
+    local function On() return D().enabled end
+    local OFF = "Inactive: Gold Icons are off."
+    for _, w in pairs(shows) do w:SetActiveWhen(On, OFF) end
+    for _, w in ipairs({ grey, bound, minV, margin, slots, tipMode }) do w:SetActiveWhen(On, OFF) end
+    local function Rule(w, fn, reason)
+        w:SetActiveWhen(function()
+            if not On() then w.inactiveReason = OFF; return false end
+            w.inactiveReason = reason
+            return fn()
+        end, reason)
+    end
+    Rule(marginMode, function() return D().auctionMarginOn end, "Inactive: \"Auction must beat vendor by\" is off.")
+    Rule(deSkill, function() return D().show.disenchant end, "Inactive: Disenchant icons are off.")
+    Rule(corner, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
+    Rule(size, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
+    local TIPOFF = "Inactive: \"Show in tooltip\" is Off."
+    Rule(tipSize, function() return D().tooltipMode ~= "off" end, TIPOFF)
+    Rule(spacer, function() return D().tooltipMode ~= "off" end, TIPOFF)
+    Rule(tipValue, function() return D().tooltipMode == "bottomline" end, "Inactive: only for \"Last line, with value\".")
+    Rule(catDrop, function() return G.CategoriesSupported() end, "Inactive: needs EllesmereUI Bags.")
+
     function page:Refresh()
         for _, w in ipairs(widgets) do if w.Update then w:Update() end end
         source:SetText("Prices: " .. G.PriceSource())
-        local ok = G.CategoriesSupported()
-        catDrop:SetAlpha(ok and 1 or 0.4)
-        catDrop:EnableMouse(ok)
-        catNote:SetText(ok and "" or "Needs EllesmereUI Bags.")
-        local on = D().enabled
-        for i = 2, #widgets do widgets[i]:SetAlpha(on and 1 or 0.45) end
-        if not ok then catDrop:SetAlpha(0.4) end
+        catNote:SetText(G.CategoriesSupported() and "" or "Needs EllesmereUI Bags.")
     end
 end

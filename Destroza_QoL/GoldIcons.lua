@@ -104,7 +104,7 @@ local dirty = false   -- prices changed while no bag was open
 -- just under the vendor, so disenchanting can still win.
 local function Highest(values, link)
     local d = db()
-    local margin = d.auctionMargin or 0
+    local margin = d.auctionMarginOn and (d.auctionMargin or 0) or 0
     if margin > 0 and d.marginMode == "stack" then
         local stack = select(8, GetItemInfo(link))
         margin = margin / math.max(tonumber(stack) or 1, 1)
@@ -152,7 +152,7 @@ function G.Evaluate(link, count, isBound)
     if isBound and d.hideSoulbound then return nil end
     if d.hideGrey and select(3, GetItemInfo(link)) == 0 then return nil end
     local method, value, each = BestMethod(link, count, isBound)
-    if not method or not d.show[method] or (value or 0) < (d.minValue or 0) then return nil end
+    if not method or not d.show[method] or (value or 0) < (d.minValueOn and d.minValue or 0) then return nil end
     return method, value, each
 end
 

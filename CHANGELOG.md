@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.26.6
+- Gold Icons: "Only items worth at least" and "Auction must beat vendor by" have an on/off switch on the right, with the gold / silver / copper boxes on the line below.
+- Gold Icons: options without effect are greyed out and their tooltip says why (e.g. everything while Gold Icons are off, Position and Size while the bag slot icon is off, Margin counts while the margin is off).
+
 ## v1.26.5
 - Gold Icons: "Only items worth at least" and "Auction must beat vendor by" are now gold / silver / copper input boxes instead of sliders (Enter or Tab applies, Escape undoes).
 
