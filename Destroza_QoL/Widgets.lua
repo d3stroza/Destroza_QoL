@@ -467,6 +467,82 @@ function W.Input(parent, w, h)
 end
 
 -------------------------------------------------------------------------------
+-- Money input: label on the left, gold / silver / copper boxes with coin
+-- icons on the right. Enter, Tab or clicking away applies; Escape undoes.
+-------------------------------------------------------------------------------
+local COINS = {
+    { key = "g", icon = "Interface\\MoneyFrame\\UI-GoldIcon",   w = 44, max = 5 },
+    { key = "s", icon = "Interface\\MoneyFrame\\UI-SilverIcon", w = 30, max = 2 },
+    { key = "c", icon = "Interface\\MoneyFrame\\UI-CopperIcon", w = 30, max = 2 },
+}
+function W.Money(parent, label, get, set, tip)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(22)
+    row.SetActiveWhen = SetActiveWhen
+    local text = W.Text(row, 11, 0.9)
+    text:SetPoint("LEFT", 0, 0)
+    text:SetText(label)
+    row.label = text
+
+    local boxes = {}
+    local function Split(v)
+        v = math.max(0, math.floor(v or 0))
+        return math.floor(v / 10000), math.floor(v / 100) % 100, v % 100
+    end
+    local function Show()
+        local g, si, c = Split(get())
+        boxes.g:SetText(tostring(g)); boxes.s:SetText(tostring(si)); boxes.c:SetText(tostring(c))
+    end
+    local function Apply()
+        local g = tonumber(boxes.g:GetText()) or 0
+        local si = tonumber(boxes.s:GetText()) or 0
+        local c = tonumber(boxes.c:GetText()) or 0
+        local v = g * 10000 + si * 100 + c          -- 150 silver becomes 1g 50s
+        if v ~= (get() or 0) then set(v) end
+        Show()
+    end
+    local prev
+    for i = #COINS, 1, -1 do
+        local info = COINS[i]
+        local icon = row:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(13, 13)
+        icon:SetTexture(info.icon)
+        if prev then icon:SetPoint("RIGHT", prev, "LEFT", -8, 0) else icon:SetPoint("RIGHT", row, "RIGHT", 0, 0) end
+        local box = W.Input(row, info.w, 20)
+        box:SetPoint("RIGHT", icon, "LEFT", -3, 0)
+        box:SetJustifyH("RIGHT")
+        box:SetNumeric(true)
+        box:SetMaxLetters(info.max)
+        box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+        box:SetScript("OnEscapePressed", function(self) self.undo = true; self:ClearFocus() end)
+        box:HookScript("OnEditFocusGained", function(self) self.undo = nil; self:HighlightText() end)
+        box:HookScript("OnEditFocusLost", function(self)
+            self:HighlightText(0, 0)
+            if self.undo then self.undo = nil; Show() else Apply() end
+        end)
+        Tip(box, label, tip, row)
+        boxes[info.key] = box
+        prev = box
+    end
+    -- Tab jumps gold -> silver -> copper -> gold
+    local order = { boxes.g, boxes.s, boxes.c }
+    for i, b in ipairs(order) do
+        b:SetScript("OnTabPressed", function() order[i % 3 + 1]:SetFocus() end)
+    end
+    text:SetPoint("RIGHT", boxes.g, "LEFT", -8, 0)
+
+    function row:Update()
+        ApplyActive(self)
+        for _, b in pairs(boxes) do b:EnableMouse(not self.inactive) end
+        if not (boxes.g:HasFocus() or boxes.s:HasFocus() or boxes.c:HasFocus()) then Show() end
+    end
+    Tip(row, label, tip)
+    W.Index(row, label, tip)
+    Show()
+    return row
+end
+
+-------------------------------------------------------------------------------
 -- Multi-line text area with a scroll bar
 -------------------------------------------------------------------------------
 function W.TextArea(parent)

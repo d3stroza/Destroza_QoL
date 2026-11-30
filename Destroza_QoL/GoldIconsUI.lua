@@ -93,6 +93,15 @@ function ns.pageBuilders.gold(page)
             widgets[#widgets + 1] = s
             return s
         end
+        function L.Money(label, get, set, tip)
+            y = y - 2
+            local m = W.Money(p, label, get, function(v) set(v); G.Changed() end, tip)
+            m:SetPoint("TOPLEFT", 14, y)
+            m:SetPoint("RIGHT", -14, 0)
+            y = y - 30
+            widgets[#widgets + 1] = m
+            return m
+        end
         function L.Drop(label, list, key, tip)
             local texts, byText, byKey = Choices(list)
             local t = W.Text(p, 11, 0.9)
@@ -146,17 +155,14 @@ function ns.pageBuilders.gold(page)
     A.Check("Not on soulbound items", function() return D().hideSoulbound end, function(v) D().hideSoulbound = v end,
         "Soulbound items can't go to the Auction House.")
     A.Space(6)
-    A.Slider("Only items worth at least", 0, 200000, 5000, function() return D().minValue end,
-        function(v) D().minValue = v end, GoldText, "Cheaper items get no icon. Off = every item.", W.EditMoney)
-    A.Slider("Auction must beat vendor by", 0, 100000, 100, function() return D().auctionMargin or 0 end,
-        function(v) D().auctionMargin = v end, function(c)
-            if c == 0 then return "off" end
-            local g, si = math.floor(c / 10000), math.floor(c / 100) % 100
-            return g > 0 and (si > 0 and ("%dg %ds"):format(g, si) or ("%dg"):format(g)) or ("%ds"):format(si)
-        end,
+    A.Money("Only items worth at least", function() return D().minValue end,
+        function(v) D().minValue = v end, "Cheaper items get no icon. 0 = every item.")
+    A.Space(4)
+    A.Money("Auction must beat vendor by", function() return D().auctionMargin or 0 end,
+        function(v) D().auctionMargin = v end,
         "If the Auction House (after its 5% cut) pays less than this over a vendor, Vendor is shown - "
-        .. "selling to a vendor is instant and sure. Off = the higher price wins. "
-        .. "Destroza's own setting - Naowh's Auction Margin is not used.", W.EditMoney)
+        .. "selling to a vendor is instant and sure. 0 = the higher price wins. "
+        .. "Destroza's own setting - Naowh's Auction Margin is not used.")
     A.Drop("Margin counts", MARGIN, "marginMode",
         "Per item: the margin is for one item. Per full stack: for a full stack (e.g. 20 Heavy Stones), "
         .. "so cheap items that stack high still go to the Auction House.")

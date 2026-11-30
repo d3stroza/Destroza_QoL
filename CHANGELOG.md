@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.26.5
+- Gold Icons: "Only items worth at least" and "Auction must beat vendor by" are now gold / silver / copper input boxes instead of sliders (Enter or Tab applies, Escape undoes).
+
 ## v1.26.4
 - Gold Icons: new setting "Auction must beat vendor by" (after the AH cut), counted per item or per full stack. Gold Icons no longer use Naowh's hidden Auction Margin, which also applied while Naowh's "Best Way to Sell" was off.
 
