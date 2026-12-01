@@ -78,6 +78,7 @@ local DEFAULTS = {
     itemNotes = {},              -- [itemID] = { text = "...", color = "ffd200", name = "...", icon = id }
     itemNotesTooltip = true,     -- show item notes in item tooltips
     profCd = { hide = {} },       -- Naowh profession cooldowns: characters never shown
+    itemRackSkin = true,  -- ItemRack in the EllesmereUI look
     camWatch = { enabled = true, log = {} }, -- camera detective: who blocked right-click turning
     pullXP = { enabled = true, locked = false, mobs = true, classes = { MAGE = true, PALADIN = true } }, -- XP per Pull / Pulls to level texts (pos = where moved to)
     minimap = { hide = false, minimapPos = 200 },
@@ -140,6 +141,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         if ns.ProfCooldowns then ns.ProfCooldowns.Init() end
         if ns.PullXP then ns.PullXP.Init() end
         if ns.CamWatch then ns.CamWatch.Init() end
+        if ns.ItemRackSkin then ns.ItemRackSkin.Init() end
         if ns.BoHRoute then ns.BoHRoute.Init() end
         if ns.InitMinimap then ns.InitMinimap() end
     end

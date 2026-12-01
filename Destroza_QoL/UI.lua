@@ -197,6 +197,11 @@ local function BuildGeneral(page)
     end
     L2.Space(3 * 22 + 4)
     L2.Space(10)
+    L2.Head("Skins")
+    L2.Check("ItemRack in EllesmereUI look", function() return ns.db.itemRackSkin end,
+        function(v) ns.db.itemRackSkin = v and true or false end,
+        "Options window, popout menus and slot buttons of ItemRack in the EllesmereUI style (via EllesmereUI's skinning API). Takes effect after /reload.")
+    L2.Space(10)
     L2.Head("Camera")
     L2.Check("Camera detective", function() return ns.db.camWatch.enabled end,
         function(v) ns.db.camWatch.enabled = v; if ns.CamWatch then ns.CamWatch.Apply() end end,
