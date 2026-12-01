@@ -2,4 +2,7 @@
     <Binding name="DESTROZAQOL_ITEMNOTE" header="DESTROZAQOL" category="ADDONS">
         Destroza_QoL_ItemNote()
     </Binding>
+    <Binding name="DESTROZAQOL_NOTEWINDOWS" category="ADDONS">
+        Destroza_QoL_NoteWindows()
+    </Binding>
 </Bindings>

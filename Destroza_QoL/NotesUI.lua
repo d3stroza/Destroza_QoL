@@ -198,6 +198,60 @@ local function BuildNotes(page)
         col.hide.text:SetText("x")
         col.hide:SetScript("OnClick", function() ns.db.notes.hidden[col.key] = true; lists:Refresh() end)
         W.Tip(col.hide, "Hide these notes", "They stay saved. Show hidden brings them back.")
+        -- pop out: as a note window of its own (also: drag the name out of this window)
+        col.pop = W.Button(col, "Pop out", 58, 18, function()
+            local P = ns.NotePops
+            if not (P and col.key) then return end
+            if P.IsOpen(col.key) then P.Close(col.key) else
+                local x = (ns.frame and ns.frame:GetRight() or 400) * UIParent:GetEffectiveScale() + 20
+                local y = (ns.frame and ns.frame:GetTop() or 600) * UIParent:GetEffectiveScale()
+                P.Open(col.key, x, y)
+            end
+            lists:Refresh()
+        end, "This note as a small window of its own that stays open without this window. You can also drag the name out of this window. Click again to close it.")
+        col.pop:SetPoint("RIGHT", col.hide, "LEFT", -6, 0)
+        -- drag the head out of the window
+        local grab = CreateFrame("Frame", nil, col)
+        grab:SetPoint("TOPLEFT", 0, 0)
+        grab:SetPoint("RIGHT", col.pop, "LEFT", -4, 0)
+        grab:SetHeight(30)
+        grab:EnableMouse(true)
+        grab:RegisterForDrag("LeftButton")
+        local ghost
+        grab:SetScript("OnDragStart", function()
+            if not col.key then return end
+            if not ghost then
+                ghost = CreateFrame("Frame", nil, UIParent)
+                ghost:SetSize(160, 24)
+                ghost:SetFrameStrata("TOOLTIP")
+                W.Skin(ghost, 0.85, 0.3, 0, 0, 0)
+                ghost.text = W.Text(ghost, 11, 1)
+                ghost.text:SetPoint("CENTER")
+            end
+            ghost.text:SetText(N.KeyText(col.key))
+            ghost:SetScript("OnUpdate", function(self)
+                local x, y = GetCursorPosition()
+                local sc = UIParent:GetEffectiveScale()
+                self:ClearAllPoints()
+                self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / sc + 8, y / sc - 8)
+            end)
+            ghost:Show()
+        end)
+        grab:SetScript("OnDragStop", function()
+            if ghost then ghost:Hide(); ghost:SetScript("OnUpdate", nil) end
+            if not (col.key and ns.NotePops) then return end
+            if ns.frame and ns.frame:IsMouseOver() then return end   -- dropped inside: nothing
+            local x, y = GetCursorPosition()
+            ns.NotePops.Open(col.key, x, y)
+            lists:Refresh()
+        end)
+        grab:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("Drag out of the window", 1, 1, 1)
+            GameTooltip:AddLine("Drop the name outside this window: the note becomes a small window of its own.", 0.85, 0.85, 0.85, true)
+            GameTooltip:Show()
+        end)
+        grab:SetScript("OnLeave", GameTooltip_Hide)
         local line = col:CreateTexture(nil, "BORDER")
         line:SetColorTexture(1, 1, 1, 0.08)
         line:SetPoint("TOPLEFT", 1, -30)
@@ -217,7 +271,10 @@ local function BuildNotes(page)
         edit:HookScript("OnEditFocusGained", function(self) active = self; col.hint:Hide() end)
         edit:HookScript("OnEditFocusLost", function(self) col.hint:SetShown((self:GetText() or "") == "") end)
         function edit:Save()
-            if col.key then N.SetText(col.key, self:GetText()) end
+            if col.key then
+                N.SetText(col.key, self:GetText())
+                if ns.NotePops then ns.NotePops.Sync(col.key) end
+            end
         end
         edit:SetScript("OnTextChanged", function(self, user)
             if user then self:Save() end
@@ -262,6 +319,8 @@ local function BuildNotes(page)
                 col.head:SetText(N.KeyText(key) .. (key == me and " |cff808080(you)|r" or ""))
                 col.hide:SetShown(key ~= "global" and key ~= me)
                 col.hint:SetShown((edit:GetText() or "") == "" and not edit:HasFocus())
+                local open = ns.NotePops and ns.NotePops.IsOpen(key)
+                col.pop.text:SetText(open and "Close" or "Pop out")
             end
         end
         local hidden = 0
@@ -409,6 +468,12 @@ local function BuildNotes(page)
     ShowView = function() oldShow(); TopButtons() end
 
     N.OnChanged = function() if page:IsVisible() then ShowView() end end
+    -- a note window changed a note: show it here too (unless you type in it)
+    N.SyncPad = function(key)
+        for _, col in ipairs(columns) do
+            if col.key == key and not col.pad.edit:HasFocus() then col.pad:SetText(N.Text(key)) end
+        end
+    end
     function page:Refresh() ShowView() end
 end
 ns.pageBuilders.notes = BuildNotes

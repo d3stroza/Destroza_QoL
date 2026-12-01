@@ -9,6 +9,10 @@ local NAME = "Destroza_QoL"
 local ICON = "Interface\\AddOns\\Destroza_QoL\\Media\\icon"
 
 local function OnClick(_, button)
+    if button == "RightButton" and IsShiftKeyDown() then
+        if ns.NotePops then ns.NotePops.ToggleAll() end
+        return
+    end
     if button == "RightButton" then
         -- Notes tab; a second right-click closes it again
         if ns.frame and ns.frame:IsShown() and ns.db.page == "notes" then
@@ -26,6 +30,7 @@ local function OnTooltip(tt)
     tt:AddLine(" ")
     tt:AddLine("|cffffd200Left-click:|r Open the window", 0.9, 0.9, 0.9)
     tt:AddLine("|cffffd200Right-click:|r Notes", 0.9, 0.9, 0.9)
+    tt:AddLine("|cffffd200Shift+right-click:|r Show / hide note windows", 0.9, 0.9, 0.9)
     tt:AddLine("|cffffd200Drag:|r Move", 0.9, 0.9, 0.9)
 end
 

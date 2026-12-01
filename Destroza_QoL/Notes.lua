@@ -282,5 +282,6 @@ function M.Init()
     local key = M.CharKey()
     ns.db.notes.chars[key] = { class = select(2, UnitClass("player")) }
     HookTooltips()
+    if ns.NotePops then ns.NotePops.Init() end
     if not InCombatLockdown() then pcall(DefaultBinding) end
 end

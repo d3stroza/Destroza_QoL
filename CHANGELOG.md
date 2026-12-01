@@ -1,5 +1,13 @@
 # Patch notes – Destroza QoL
 
+## v1.27.0
+- Notes: note windows. Drag a list's name (Account or a character) out of the Notes page - or click its "Pop out" button - and it becomes a small window of its own that stays open without the big window. Several at once, one per list.
+  - Plain look: dark see-through background (EllesmereUI's default, black at 75%), adjustable with - / + in the bar.
+  - Hover a note window for its bar: Lock switch (with a lock symbol), opacity, close. Locked: it can't be moved or resized and clicks go through it, so you can't type into it by accident.
+  - Unlocked: drag it anywhere, resize it at the bottom right corner.
+  - Open note windows come back after /reload and login. Shift+right-click on the minimap button shows / hides all of them; also a key under Key Bindings > AddOns > Destroza QoL.
+  - Typing in a note window or on the Notes page updates the other.
+
 ## v1.26.10
 - Performance (Gold Icons): the bag icons are no longer rebuilt on every skill-up - weapon skills fire that event all the time while you level them. Only a change of your Enchanting skill repaints them now.
 - Performance (Gold Icons): an item whose data arrives only repaints the bags if Gold Icons was waiting for it, not for every item that loads anywhere in the game while your bags are open.
