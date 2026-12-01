@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.26.10
+- Performance (Gold Icons): the bag icons are no longer rebuilt on every skill-up - weapon skills fire that event all the time while you level them. Only a change of your Enchanting skill repaints them now.
+- Performance (Gold Icons): an item whose data arrives only repaints the bags if Gold Icons was waiting for it, not for every item that loads anywhere in the game while your bags are open.
+
 ## v1.26.9
 - Gold Icons: two new bag slot options - "Only Disenchant icons" and "Only on characters with Enchanting". The tooltip is not affected by either.
 

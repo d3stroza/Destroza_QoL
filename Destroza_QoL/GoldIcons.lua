@@ -101,6 +101,7 @@ end
 
 local cache = {}
 local dirty = false   -- prices changed while no bag was open
+local pending = {}    -- [itemID] = true: item data not loaded yet, not judged
 
 -- The best way to sell. Ties go to the surer gold (vendor > auction >
 -- disenchant). The auction house must pay more than our own margin (per item
@@ -135,6 +136,12 @@ local function BestMethod(link, count, isBound)
     local key = link .. (isBound and ":b" or "")
     local hit = cache[key]
     if not hit then
+        -- item data not there yet: judge it once it arrives (not cached)
+        if not GetItemInfo(link) then
+            pending[itemID] = true
+            if C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
+            return nil
+        end
         local ok, values = pcall(NaowhValues, link, itemID, isBound)
         if not ok or not values then values = AuctionatorValues(link, isBound) end
         local best = Highest(values, link)
@@ -441,8 +448,33 @@ local function Refresh(force)
 end
 G.Changed = function() Refresh(true) end   -- a setting changed
 
+-- Only what changes a verdict repaints the bags: an item we were still
+-- waiting for, the auction house closing (new prices) and your Enchanting
+-- skill - not every skill-up (weapon skills fire SKILL_LINES_CHANGED all the
+-- time) and not every item that loads somewhere else in the game.
+local function EnchantSig()
+    local sig = IsEnchanter() and "E" or "-"
+    if GetProfessions and GetProfessionInfo then
+        for _, index in pairs({ GetProfessions() }) do
+            local ok, _, _, rank, _, _, _, line = pcall(GetProfessionInfo, index)
+            if ok and line == 333 then sig = sig .. (rank or 0) end
+        end
+    end
+    return sig
+end
+local lastEnchant
 local ev = CreateFrame("Frame")
-ev:SetScript("OnEvent", function() Refresh(false) end)
+ev:SetScript("OnEvent", function(_, event, id)
+    if event == "GET_ITEM_INFO_RECEIVED" then
+        if not (id and pending[id]) then return end
+        pending[id] = nil
+    elseif event == "SKILL_LINES_CHANGED" then
+        local sig = EnchantSig()
+        if sig == lastEnchant then return end
+        lastEnchant = sig
+    end
+    Refresh(false)
+end)
 local EVENTS = { "GET_ITEM_INFO_RECEIVED", "AUCTION_HOUSE_CLOSED", "SKILL_LINES_CHANGED" }
 
 local started = false
@@ -478,7 +510,7 @@ function G.Update()
     for _, e in ipairs(EVENTS) do
         if on then pcall(ev.RegisterEvent, ev, e) else pcall(ev.UnregisterEvent, ev, e) end
     end
-    if on then Start() end
+    if on then Start(); lastEnchant = EnchantSig() end
     Refresh(true)
 end
 
