@@ -7,7 +7,7 @@ local M = {}
 ns.CamWatch = M
 
 local MOVE_PX = 16      -- cursor moved this far without mouselook = failed turn
-local WINDOW  = 1.0     -- seconds after the click we watch
+local WINDOW  = 0.8     -- held this long without turning = report too
 local REPEAT  = 30      -- the same frame is reported at most every 30 s
 
 local watcher = CreateFrame("Frame")
@@ -50,14 +50,27 @@ local function NamedParent(obj)
     end
 end
 
-local function Report(obj)
+-- Who stopped mouselook last (an addon calling MouselookStop while you turn)
+local lastStop
+hooksecurefunc("MouselookStop", function()
+    local st = debugstack and debugstack(3, 3, 0) or ""
+    lastStop = { t = GetTime(), addon = AddonOf(st) or "?", where = st:match("[^\n]+") or "" }
+end)
+
+local function Report(obj, kind)
     local key, lines = "world", {}
-    if not obj or obj == WorldFrame then
+    if kind == "stopped" then
+        key = "stopped"
+        local who = lastStop and GetTime() - lastStop.t < 1.5 and lastStop
+        lines[1] = "camera stopped turning while you held the right mouse button"
+            .. (who and (" - MouselookStop by addon |cffffd100" .. who.addon .. "|r") or " - nothing called MouselookStop (game/OS lost the button?)")
+        if who and who.where ~= "" then lines[2] = "   " .. who.where end
+    elseif not obj or obj == WorldFrame then
         local why = {}
         if GetCursorInfo and GetCursorInfo() then why[#why + 1] = "something is on the cursor (" .. tostring(GetCursorInfo()) .. ")" end
         if SpellIsTargeting and SpellIsTargeting() then why[#why + 1] = "a spell waits for a target" end
         if #why == 0 then why[1] = "no frame had the mouse - the game itself did not start turning (lag spike?)" end
-        lines[1] = "camera did not turn: " .. table.concat(why, ", ")
+        lines[1] = (kind == "held" and "right button held, no turning: " or "camera did not turn: ") .. table.concat(why, ", ")
     else
         key = NameOf(obj)
         local src = SourceOf(obj)
@@ -79,15 +92,30 @@ local function Report(obj)
     while #log > 10 do table.remove(log) end
 end
 
+local looked
 watcher:SetScript("OnUpdate", function(self)
-    if IsMouselooking() or not IsMouseButtonDown("RightButton") or GetTime() - startT > WINDOW then
-        self:Hide(); return
+    local held = IsMouseButtonDown("RightButton")
+    if IsMouselooking() then
+        looked = true
+        if not held then self:Hide() end
+        return
+    end
+    if not held then self:Hide(); return end
+    -- turning had started and stopped although the button is still down
+    if looked then
+        self:Hide()
+        Report(nil, "stopped")
+        return
     end
     local x, y = GetCursorPosition()
     local s = UIParent:GetEffectiveScale()
     if math.abs(x - startX) / s + math.abs(y - startY) / s >= MOVE_PX then
         self:Hide()
         Report(Foci()[1])
+    elseif GetTime() - startT > WINDOW then
+        -- held still without turning: report too (the cursor may be frozen)
+        self:Hide()
+        Report(Foci()[1], "held")
     end
 end)
 
@@ -96,6 +124,7 @@ events:SetScript("OnEvent", function(_, _, button)
     if button ~= "RightButton" or not DB().enabled then return end
     startX, startY = GetCursorPosition()
     startT = GetTime()
+    looked = nil
     watcher:Show()
 end)
 
