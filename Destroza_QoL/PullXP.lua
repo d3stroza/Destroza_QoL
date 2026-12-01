@@ -4,7 +4,7 @@
 -- pulls, how many pulls like that are left to the next level and (optional)
 -- how many mobs are left, from the average XP of the last killed mobs.
 -- Costs nothing out of combat: a few events, the texts change only when a
--- pull ends or the XP changes. A padlock on the unlocked frame locks it;
+-- pull ends or the XP changes. A lock on the unlocked frame locks it;
 -- unlocking is done in Destroza QoL > General.
 local _, ns = ...
 local W = ns.W
@@ -185,17 +185,16 @@ local function Place()
     end
 end
 
--- Unlocked: frame to grab and an open padlock. Locked: clicks go through,
--- but hovering the texts shows a closed padlock to unlock (like
+-- Unlocked: frame to grab and an open lock. Locked: clicks go through,
+-- but hovering the texts shows a closed lock to unlock (like
 -- EllesmereUI's damage meter).
-local LOCK_OPEN, LOCK_SHUT = "Interface\\Buttons\\LockButton-Unlocked-Up", "Interface\\Buttons\\LockButton-Locked-Up"
 function M.ApplyLock()
     if not frame then return end
     local unlocked = not DB().locked
     frame:EnableMouse(unlocked)
     if not unlocked and frame.SetMouseMotionEnabled then frame:SetMouseMotionEnabled(true) end
     frame.box:SetShown(unlocked)
-    frame.lock:SetNormalTexture(unlocked and LOCK_OPEN or LOCK_SHUT)
+    frame.lock:SetNormalTexture(W.LockIcon(not unlocked))
     frame.lock:SetShown(unlocked or frame:IsMouseOver())
     M.Paint()
 end
@@ -214,7 +213,7 @@ function M.Unlock()
     if ns.RefreshOptions then ns.RefreshOptions() end
 end
 
--- locked: hide the padlock again once the mouse has left texts and padlock
+-- locked: hide the lock again once the mouse has left texts and lock
 local function HideLockSoon()
     C_Timer.After(0.3, function()
         if frame and DB().locked and not frame:IsMouseOver() then frame.lock:Hide() end
@@ -244,7 +243,7 @@ local function Build()
         if DB().locked then self.lock:Show(); return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("XP per Pull", 1, 1, 1)
-        GameTooltip:AddLine("Drag to move. Click the padlock to lock it.", 0.85, 0.85, 0.85, true)
+        GameTooltip:AddLine("Drag to move. Click the lock to lock it.", 0.85, 0.85, 0.85, true)
         GameTooltip:Show()
     end)
     frame:SetScript("OnLeave", function() GameTooltip_Hide(); HideLockSoon() end)
@@ -261,12 +260,11 @@ local function Build()
     line2:SetPoint("TOPLEFT", line1, "BOTTOMLEFT", 0, -3)
     line3 = Line()
     line3:SetPoint("TOPLEFT", line2, "BOTTOMLEFT", 0, -3)
-    -- padlock: open while unlocked (click = lock), closed on hover while locked (click = unlock)
+    -- lock: open while unlocked (click = lock), closed on hover while locked (click = unlock)
     local lock = CreateFrame("Button", nil, frame)
     lock:SetSize(16, 16)
     lock:SetPoint("TOPRIGHT", 0, 0)
-    lock:SetNormalTexture("Interface\\Buttons\\LockButton-Unlocked-Up")
-    lock:SetPushedTexture("Interface\\Buttons\\LockButton-Locked-Down")
+    lock:SetNormalTexture(W.LockIcon(false))
     lock:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
     lock:SetScript("OnClick", function() if DB().locked then M.Unlock() else M.Lock() end end)
     lock:SetScript("OnEnter", function(self)

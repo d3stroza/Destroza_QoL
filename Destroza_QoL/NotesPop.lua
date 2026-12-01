@@ -37,18 +37,7 @@ local function SavePos(f)
     s.w, s.h = f:GetWidth(), f:GetHeight()
 end
 
--- Lock symbol beside the switch: EllesmereUI's (Damage Meter), else Blizzard's.
-local EUI_LOCK = "Interface\\AddOns\\EllesmereUIDamageMeters\\Media\\"
-local function HasEUILock()
-    local get = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
-    if not get then return false end
-    local ok, name = pcall(get, "EllesmereUIDamageMeters")
-    return ok and type(name) == "string"
-end
-LockIcon = function(locked)
-    if HasEUILock() then return EUI_LOCK .. (locked and "dm_locked.png" or "dm_unlocked.png") end
-    return locked and "Interface\\Buttons\\LockButton-Locked-Up" or "Interface\\Buttons\\LockButton-Unlocked-Up"
-end
+LockIcon = function(locked) return W.LockIcon(locked) end
 
 local function PaintBg(f)
     f.bg:SetColorTexture(0, 0, 0, ns.db.notes.popAlpha or 0.75)
@@ -143,13 +132,11 @@ local function Build(key)
         ns.db.notes.popAlpha = math.max(0, (ns.db.notes.popAlpha or 0.75) - 0.1); P.PaintAll()
     end, "Background: more see-through (all note windows).")
     minus:SetPoint("RIGHT", plus, "LEFT", -2, 0)
-    local lock = W.Check(bar, "Lock", function() return Store()[key] and Store()[key].locked end,
+    local lock = W.LockCheck(bar, "Lock", function() return Store()[key] and Store()[key].locked end,
         function(v) if Store()[key] then Store()[key].locked = v and true or false end; ApplyLock(f) end,
-        "Locked: the window can't be moved or resized and clicks go through it - you can't type into it by accident. Hover it to unlock.",
-        LockIcon(false))
+        "Locked: the window can't be moved or resized and clicks go through it - you can't type into it by accident. Hover it to unlock.")
     lock:SetPoint("RIGHT", minus, "LEFT", -8, 0)
     lock:SetWidth(90)
-    if lock.icon then lock.icon:SetTexCoord(0, 1, 0, 1); lock.icon:SetSize(14, 14) end
     f.lock = lock
     bar:Hide()
 

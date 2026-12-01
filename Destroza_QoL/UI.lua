@@ -61,6 +61,14 @@ local function Columns(page)
             checks[#checks + 1] = c
             return c
         end
+        function L.LockCheck(label, get, set, tip, indent)
+            local c = W.LockCheck(parent, label, get, function(v) set(v); page:Refresh() end, tip)
+            c:SetPoint("TOPLEFT", 12 + (indent or 0), y)
+            c:SetPoint("RIGHT", -12, 0)
+            y = y - 21
+            checks[#checks + 1] = c
+            return c
+        end
         function L.Space(h) y = y - h end
         function L.Y() return y end
         return L
@@ -149,9 +157,9 @@ local function BuildGeneral(page)
         function(v) ns.db.pullXP.enabled = v; if ns.PullXP then ns.PullXP.Update() end end,
         "Two texts without background: the average XP of your last 5 pulls (combat start to combat end) "
         .. "and how many such pulls are left to the next level. Hidden at max level. Only for the classes ticked below.")
-    L2.Check("Unlocked: drag the texts to move them", function() return not ns.db.pullXP.locked end,
-        function(v) ns.db.pullXP.locked = not v; if ns.PullXP then ns.PullXP.ApplyLock() end end,
-        "Unlocked: a faint frame with an open padlock shows around the texts and you can drag them; click the padlock to lock. Locked: clicks go through, hovering the texts shows a padlock to unlock.", 16)
+    L2.LockCheck("Lock position", function() return ns.db.pullXP.locked end,
+        function(v) ns.db.pullXP.locked = v and true or false; if ns.PullXP then ns.PullXP.ApplyLock() end end,
+        "Locked: clicks go through the texts; hovering them shows a lock to unlock. Unlocked: a faint frame with an open lock shows around the texts and you can drag them; click the lock to lock.", 16)
         :SetActiveWhen(function() return ns.db.pullXP.enabled end, "Inactive: XP per Pull is off.")
     L2.Check("Show Mobs to level", function() return ns.db.pullXP.mobs end,
         function(v) ns.db.pullXP.mobs = v; if ns.PullXP then ns.PullXP.Paint() end end,
