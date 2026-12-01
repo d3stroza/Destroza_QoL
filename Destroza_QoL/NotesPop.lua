@@ -203,6 +203,9 @@ local function Build(key)
     f.grip = grip
 
     f:SetScript("OnShow", function(self) WatchHover(self) end)
+    -- start hidden: a new frame is already "shown", so Show() in Open would
+    -- not fire OnShow and the hover bar (Lock, opacity, close) never came up
+    f:Hide()
     wins[key] = f
     return f
 end
@@ -247,6 +250,7 @@ function P.Open(key, x, y)
     Fill(f)
     ns.db.notes.popsHidden = false
     f:Show()
+    WatchHover(f)
 end
 
 function P.Close(key)
