@@ -53,6 +53,11 @@ local function ApplyLock(f)
     area:EnableMouse(not locked)
     area.edit:EnableMouse(not locked)
     if locked and area.edit:HasFocus() then area.edit:ClearFocus() end
+    if f.mover then
+        f.mover:SetShown(not locked and not area.edit:HasFocus())
+        f.mover:EnableMouse(not locked)
+        f.mover:EnableMouseWheel(not locked)
+    end
     local sf = area.edit:GetParent()
     if sf and sf.EnableMouseWheel then sf:EnableMouse(not locked); sf:EnableMouseWheel(not locked) end
     if f.SetMouseClickEnabled and f.SetMouseMotionEnabled then
@@ -155,6 +160,33 @@ local function Build(key)
         if N().SyncPad then N().SyncPad(key) end
     end)
     f.pad = pad
+
+    -- mover over the text: drag anywhere to move the window, a click (no
+    -- drag) starts typing. While you type it steps aside, so dragging in
+    -- the text selects text as usual.
+    local sf = edit:GetParent()
+    local mover = CreateFrame("Button", nil, pad)
+    mover:SetPoint("TOPLEFT", 0, 0)
+    mover:SetPoint("BOTTOMRIGHT", -24, 0)
+    mover:SetFrameLevel(pad:GetFrameLevel() + 5)
+    mover:RegisterForDrag("LeftButton")
+    mover:RegisterForClicks("LeftButtonUp")
+    mover:SetScript("OnDragStart", function() if f:IsMovable() then f:StartMoving() end end)
+    mover:SetScript("OnDragStop", function() f:StopMovingOrSizing(); SavePos(f) end)
+    mover:SetScript("OnClick", function()
+        mover:Hide()
+        edit:SetFocus()
+        edit:SetCursorPosition(#(edit:GetText() or ""))
+    end)
+    mover:SetScript("OnMouseWheel", function(_, delta)
+        local fn = sf and sf:GetScript("OnMouseWheel")
+        if fn then fn(sf, delta) end
+    end)
+    edit:HookScript("OnEditFocusGained", function() mover:Hide() end)
+    edit:HookScript("OnEditFocusLost", function()
+        if not (Store()[key] and Store()[key].locked) then mover:Show() end
+    end)
+    f.mover = mover
 
     -- size grip (bottom right, unlocked only)
     local grip = CreateFrame("Button", nil, f)
