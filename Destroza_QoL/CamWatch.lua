@@ -1,0 +1,107 @@
+-- Camera detective: you hold the right mouse button and drag, but the camera
+-- does not turn (no mouselook). Then something else had the mouse. Prints
+-- which frame it was: name, addon and file, strata, size, how visible it is.
+-- Costs nothing until you press the right mouse button.
+local _, ns = ...
+local M = {}
+ns.CamWatch = M
+
+local MOVE_PX = 16      -- cursor moved this far without mouselook = failed turn
+local WINDOW  = 1.0     -- seconds after the click we watch
+local REPEAT  = 30      -- the same frame is reported at most every 30 s
+
+local watcher = CreateFrame("Frame")
+watcher:Hide()
+local startX, startY, startT
+local lastSaid = {}
+
+local function DB() return ns.db.camWatch end
+
+local function Foci()
+    if GetMouseFoci then return GetMouseFoci() end
+    return { GetMouseFocus and GetMouseFocus() }
+end
+
+local function SourceOf(obj)
+    if not obj or not obj.GetSourceLocation then return nil end
+    local ok, src = pcall(obj.GetSourceLocation, obj)
+    return ok and src or nil
+end
+
+local function AddonOf(src)
+    return src and src:match("[Aa]dd[Oo]ns[/\\]([^/\\]+)") or nil
+end
+
+local function NameOf(obj)
+    if obj.GetDebugName then
+        local ok, n = pcall(obj.GetDebugName, obj)
+        if ok and n and n ~= "" then return n end
+    end
+    return (obj.GetName and obj:GetName()) or tostring(obj)
+end
+
+-- first named frame above it (an anonymous frame says little by itself)
+local function NamedParent(obj)
+    local p = obj.GetParent and obj:GetParent()
+    while p do
+        local n = p.GetName and p:GetName()
+        if n and n ~= "UIParent" then return n end
+        p = p.GetParent and p:GetParent()
+    end
+end
+
+local function Report(obj)
+    local key, lines = "world", {}
+    if not obj or obj == WorldFrame then
+        local why = {}
+        if GetCursorInfo and GetCursorInfo() then why[#why + 1] = "something is on the cursor (" .. tostring(GetCursorInfo()) .. ")" end
+        if SpellIsTargeting and SpellIsTargeting() then why[#why + 1] = "a spell waits for a target" end
+        if #why == 0 then why[1] = "no frame had the mouse - the game itself did not start turning (lag spike?)" end
+        lines[1] = "camera did not turn: " .. table.concat(why, ", ")
+    else
+        key = NameOf(obj)
+        local src = SourceOf(obj)
+        local addon = AddonOf(src) or (obj.IsForbidden and obj:IsForbidden() and "Blizzard (forbidden)") or "?"
+        local w, h = obj:GetSize()
+        local alpha = obj.GetEffectiveAlpha and obj:GetEffectiveAlpha() or 1
+        lines[1] = ("camera did not turn - |cffffd100%s|r had the mouse (addon: |cffffd100%s|r)"):format(key, addon)
+        lines[2] = ("   %s %s, %dx%d, visible %d%%%s"):format(obj:GetFrameStrata() or "?", obj:GetFrameLevel() or 0,
+            math.floor((w or 0) + 0.5), math.floor((h or 0) + 0.5), math.floor(alpha * 100 + 0.5),
+            NamedParent(obj) and (", inside " .. NamedParent(obj)) or "")
+        if src then lines[3] = "   " .. src end
+    end
+    local now = GetTime()
+    if lastSaid[key] and now - lastSaid[key] < REPEAT then return end
+    lastSaid[key] = now
+    for _, l in ipairs(lines) do ns.Print(l) end
+    local log = DB().log
+    table.insert(log, 1, date("%d.%m. %H:%M") .. "  " .. table.concat(lines, " | "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    while #log > 10 do table.remove(log) end
+end
+
+watcher:SetScript("OnUpdate", function(self)
+    if IsMouselooking() or not IsMouseButtonDown("RightButton") or GetTime() - startT > WINDOW then
+        self:Hide(); return
+    end
+    local x, y = GetCursorPosition()
+    local s = UIParent:GetEffectiveScale()
+    if math.abs(x - startX) / s + math.abs(y - startY) / s >= MOVE_PX then
+        self:Hide()
+        Report(Foci()[1])
+    end
+end)
+
+local events = CreateFrame("Frame")
+events:SetScript("OnEvent", function(_, _, button)
+    if button ~= "RightButton" or not DB().enabled then return end
+    startX, startY = GetCursorPosition()
+    startT = GetTime()
+    watcher:Show()
+end)
+
+function M.Apply()
+    if DB().enabled then pcall(events.RegisterEvent, events, "GLOBAL_MOUSE_DOWN")
+    else events:UnregisterAllEvents(); watcher:Hide() end
+end
+
+function M.Init() M.Apply() end

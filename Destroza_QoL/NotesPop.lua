@@ -49,6 +49,7 @@ local function ApplyLock(f)
     local locked = Store()[f.key] and Store()[f.key].locked
     f:SetMovable(not locked)
     f.grip:SetShown(not locked and f.hover)
+    if f.close then f.close:SetShown(not locked or f.hover) end
     local area = f.pad
     area:EnableMouse(not locked)
     area.edit:EnableMouse(not locked)
@@ -77,6 +78,7 @@ local function ShowBar(f, on)
     f.hover = on
     f.bar:SetShown(on)
     f.grip:SetShown(on and not (Store()[f.key] and Store()[f.key].locked))
+    if f.close then f.close:SetShown(on or not (Store()[f.key] and Store()[f.key].locked)) end
 end
 
 -- the bar shows while the mouse is over the window (checked a moment after
@@ -108,7 +110,7 @@ local function Build(key)
     -- name, always (dim)
     f.title = W.Text(f, 11, 0.85)
     f.title:SetPoint("TOPLEFT", 8, -5)
-    f.title:SetPoint("RIGHT", f, "RIGHT", -8, 0)
+    f.title:SetPoint("RIGHT", f, "RIGHT", -26, 0)
     f.title:SetWordWrap(false)
 
     -- bar on hover: Lock switch, opacity, close
@@ -121,13 +123,18 @@ local function Build(key)
     bbg:SetAllPoints()
     bbg:SetColorTexture(0, 0, 0, 0.6)
     f.bar = bar
-    local close = CreateFrame("Button", nil, bar)
+    -- close: always there while unlocked (on the window, not only on the bar)
+    local close = CreateFrame("Button", nil, f)
     close:SetSize(18, 18)
-    close:SetPoint("RIGHT", -3, 0)
+    close:SetPoint("RIGHT", bar, "RIGHT", -3, 0)
+    close:SetFrameLevel(bar:GetFrameLevel() + 2)
     close.text = W.Text(close, 13, 0.6)
     close.text:SetPoint("CENTER")
     close.text:SetText("x")
     close:SetScript("OnClick", function() P.Close(key) end)
+    close:SetScript("OnEnter", function(self) self.text:SetAlpha(1) end)
+    close:HookScript("OnLeave", function(self) self.text:SetAlpha(0.6) end)
+    f.close = close
     W.Tip(close, "Close", "The note stays saved; drag it out of the Notes page again to get the window back.")
     local plus = W.Button(bar, "+", 18, 16, function()
         ns.db.notes.popAlpha = math.min(1, (ns.db.notes.popAlpha or 0.75) + 0.1); P.PaintAll()
@@ -167,7 +174,7 @@ local function Build(key)
     local sf = edit:GetParent()
     local mover = CreateFrame("Button", nil, pad)
     mover:SetPoint("TOPLEFT", 0, 0)
-    mover:SetPoint("BOTTOMRIGHT", -24, 0)
+    mover:SetPoint("BOTTOMRIGHT", -14, 0)
     mover:SetFrameLevel(pad:GetFrameLevel() + 5)
     mover:RegisterForDrag("LeftButton")
     mover:RegisterForClicks("LeftButtonUp")

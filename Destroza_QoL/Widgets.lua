@@ -606,9 +606,9 @@ end
 function W.TextArea(parent)
     local holder = CreateFrame("Frame", nil, parent)
     W.Skin(holder, 0.45, 0.12, 0, 0, 0)
-    local sf = CreateFrame("ScrollFrame", nil, holder, "UIPanelScrollFrameTemplate")
+    local sf = CreateFrame("ScrollFrame", nil, holder)
     sf:SetPoint("TOPLEFT", 6, -6)
-    sf:SetPoint("BOTTOMRIGHT", -26, 6)
+    sf:SetPoint("BOTTOMRIGHT", -14, 6)
     local edit = CreateFrame("EditBox", nil, sf)
     edit:SetMultiLine(true)
     edit:SetAutoFocus(false)
@@ -617,11 +617,82 @@ function W.TextArea(parent)
     edit:SetWidth(400)
     edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     sf:SetScrollChild(edit)
-    sf:SetScript("OnSizeChanged", function(self, w) edit:SetWidth(math.max(50, w)) end)
+
+    -- thin scrollbar like EllesmereUI's panels: 4 px track, white thumb,
+    -- only while the text is longer than the box. Drag it or click the track.
+    local track = CreateFrame("Frame", nil, holder)
+    track:SetWidth(4)
+    track:SetPoint("TOPRIGHT", -5, -6)
+    track:SetPoint("BOTTOMRIGHT", -5, 6)
+    local tbg = track:CreateTexture(nil, "BACKGROUND")
+    tbg:SetAllPoints()
+    tbg:SetColorTexture(1, 1, 1, 0.02)
+    local thumb = CreateFrame("Frame", nil, track)
+    thumb:SetWidth(4)
+    local ttex = thumb:CreateTexture(nil, "ARTWORK")
+    ttex:SetAllPoints()
+    ttex:SetColorTexture(1, 1, 1, 0.27)
+    local hit = CreateFrame("Button", nil, holder)   -- wider grab area
+    hit:SetWidth(14)
+    hit:SetPoint("TOPRIGHT", 0, -6)
+    hit:SetPoint("BOTTOMRIGHT", 0, 6)
+    hit:SetFrameLevel(track:GetFrameLevel() + 2)
+
+    local function Range() return math.max(0, (edit:GetHeight() or 0) - (sf:GetHeight() or 0)) end
+    local function Paint()
+        local max = Range()
+        if max <= 0.5 then track:Hide(); hit:Hide(); sf:SetVerticalScroll(0); return end
+        track:Show(); hit:Show()
+        local trackH = track:GetHeight()
+        local visH = sf:GetHeight()
+        local thumbH = math.max(20, trackH * visH / (visH + max))
+        thumb:SetHeight(thumbH)
+        local cur = math.min(sf:GetVerticalScroll() or 0, max)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOP", track, "TOP", 0, -(cur / max) * (trackH - thumbH))
+    end
+    local function ScrollTo(v)
+        sf:SetVerticalScroll(math.max(0, math.min(Range(), v)))
+        Paint()
+    end
+    sf:EnableMouseWheel(true)
+    sf:SetScript("OnMouseWheel", function(_, delta) ScrollTo((sf:GetVerticalScroll() or 0) - delta * 36) end)
+    sf:SetScript("OnSizeChanged", function(_, w) edit:SetWidth(math.max(50, w)); Paint() end)
+    edit:HookScript("OnSizeChanged", Paint)
+    -- keep the cursor in view while typing
+    edit:SetScript("OnCursorChanged", function(self, _, y, _, h)
+        if not self:HasFocus() then return end
+        local top, visH = sf:GetVerticalScroll() or 0, sf:GetHeight() or 0
+        y = -y
+        if y < top then ScrollTo(y) elseif y + h > top + visH then ScrollTo(y + h - visH) end
+    end)
+    local dragging
+    hit:SetScript("OnMouseDown", function(_, button)
+        if button ~= "LeftButton" then return end
+        local max = Range()
+        if max <= 0 then return end
+        dragging = true
+        hit:SetScript("OnUpdate", function()
+            if not IsMouseButtonDown("LeftButton") then dragging = nil; hit:SetScript("OnUpdate", nil); return end
+            local _, cy = GetCursorPosition()
+            cy = cy / track:GetEffectiveScale()
+            local trackH, thumbH = track:GetHeight(), thumb:GetHeight()
+            if trackH <= thumbH then return end
+            local frac = ((track:GetTop() or 0) - cy - thumbH / 2) / (trackH - thumbH)
+            ScrollTo(math.max(0, math.min(1, frac)) * Range())
+        end)
+    end)
+    hit:SetScript("OnMouseUp", function() dragging = nil; hit:SetScript("OnUpdate", nil) end)
+    hit:SetScript("OnMouseWheel", function(_, delta) ScrollTo((sf:GetVerticalScroll() or 0) - delta * 36) end)
+    hit:SetScript("OnEnter", function() ttex:SetColorTexture(1, 1, 1, 0.45) end)
+    hit:SetScript("OnLeave", function() if not dragging then ttex:SetColorTexture(1, 1, 1, 0.27) end end)
+    track:Hide(); hit:Hide()
+
     holder:EnableMouse(true)
     holder:SetScript("OnMouseDown", function() edit:SetFocus() end)
     holder.edit = edit
-    function holder:SetText(t) edit:SetText(t or ""); edit:SetCursorPosition(0); sf:SetVerticalScroll(0) end
+    holder.scroll = sf
+    function holder:SetText(t) edit:SetText(t or ""); edit:SetCursorPosition(0); sf:SetVerticalScroll(0); Paint() end
     function holder:GetText() return edit:GetText() end
     function holder:SelectAll() edit:SetFocus(); edit:HighlightText() end
     return holder

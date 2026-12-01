@@ -197,6 +197,11 @@ local function BuildGeneral(page)
     end
     L2.Space(3 * 22 + 4)
     L2.Space(10)
+    L2.Head("Camera")
+    L2.Check("Camera detective", function() return ns.db.camWatch.enabled end,
+        function(v) ns.db.camWatch.enabled = v; if ns.CamWatch then ns.CamWatch.Apply() end end,
+        "You hold the right mouse button and drag, but the camera does not turn: the chat then names the frame that had the mouse - with its addon and file. Nothing runs until you press the right mouse button.")
+    L2.Space(10)
     L2.Head("Minimap")
     L2.Check("Hide minimap button", function() return ns.db.minimap.hide end,
         function(v) ns.db.minimap.hide = v; ns.UpdateMinimapButton() end,
