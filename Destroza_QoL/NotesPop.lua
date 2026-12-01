@@ -148,7 +148,8 @@ local function Build(key)
         function(v) if Store()[key] then Store()[key].locked = v and true or false end; ApplyLock(f) end,
         "Locked: the window can't be moved or resized and clicks go through it - you can't type into it by accident. Hover it to unlock.")
     lock:SetPoint("RIGHT", minus, "LEFT", -8, 0)
-    lock:SetWidth(90)
+    lock:SetWidth(62)          -- lock symbol + switch, no "Lock" text (tooltip keeps it)
+    lock.label:Hide()
     f.lock = lock
     bar:Hide()
 
