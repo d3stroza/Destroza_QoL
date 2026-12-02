@@ -52,6 +52,7 @@ end
 
 -- Who stopped mouselook last (an addon calling MouselookStop while you turn)
 local lastStop
+local stuckUp, rightOpen
 hooksecurefunc("MouselookStop", function()
     local st = debugstack and debugstack(3, 3, 0) or ""
     lastStop = { t = GetTime(), addon = AddonOf(st) or "?", where = st:match("[^\n]+") or "" }
@@ -69,8 +70,20 @@ local function Report(obj, kind)
         local why = {}
         if GetCursorInfo and GetCursorInfo() then why[#why + 1] = "something is on the cursor (" .. tostring(GetCursorInfo()) .. ")" end
         if SpellIsTargeting and SpellIsTargeting() then why[#why + 1] = "a spell waits for a target" end
-        if #why == 0 then why[1] = "no frame had the mouse - the game itself did not start turning (lag spike?)" end
+        if stuckUp then why[#why + 1] = "the previous right click never got its release (game may think the button is still down)" end
+        if #why == 0 then why[1] = "no frame had the mouse - the game itself did not start turning" end
         lines[1] = (kind == "held" and "right button held, no turning: " or "camera did not turn: ") .. table.concat(why, ", ")
+        -- context, to see what these moments have in common
+        local ctx = {}
+        ctx[#ctx + 1] = ("%d fps"):format(GetFramerate and GetFramerate() or 0)
+        if InCombatLockdown and InCombatLockdown() then ctx[#ctx + 1] = "in combat" end
+        if IsMounted and IsMounted() then ctx[#ctx + 1] = "mounted" end
+        if UnitExists("mouseover") then ctx[#ctx + 1] = "over a unit: " .. (UnitName("mouseover") or "?") end
+        for _, n in ipairs({ "MerchantFrame", "AuctionHouseFrame", "AuctionFrame", "MailFrame", "GossipFrame", "QuestFrame", "BankFrame", "LootFrame" }) do
+            if _G[n] and _G[n].IsShown and _G[n]:IsShown() then ctx[#ctx + 1] = n .. " open" end
+        end
+        if IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown() then ctx[#ctx + 1] = "modifier held" end
+        lines[2] = "   " .. table.concat(ctx, ", ")
     else
         key = NameOf(obj)
         local src = SourceOf(obj)
@@ -95,12 +108,12 @@ end
 local looked, downFocus
 watcher:SetScript("OnUpdate", function(self)
     local held = IsMouseButtonDown("RightButton")
+    -- released (the game may swallow GLOBAL_MOUSE_UP after turning the camera)
+    if not held then rightOpen = nil; self:Hide(); return end
     if IsMouselooking() then
         looked = true
-        if not held then self:Hide() end
         return
     end
-    if not held then self:Hide(); return end
     -- turning had started and stopped although the button is still down
     if looked then
         self:Hide()
@@ -120,8 +133,12 @@ watcher:SetScript("OnUpdate", function(self)
 end)
 
 local events = CreateFrame("Frame")
-events:SetScript("OnEvent", function(_, _, button)
+events:SetScript("OnEvent", function(_, event, button)
     if button ~= "RightButton" or not DB().enabled then return end
+    if event == "GLOBAL_MOUSE_UP" then rightOpen = nil; return end
+    -- a new press while the last one never got its release
+    stuckUp = rightOpen
+    rightOpen = true
     -- the frame under the mouse when the button went down decides whether
     -- the camera turns, not where the cursor is later
     local f = Foci()[1]
@@ -133,7 +150,9 @@ events:SetScript("OnEvent", function(_, _, button)
 end)
 
 function M.Apply()
-    if DB().enabled then pcall(events.RegisterEvent, events, "GLOBAL_MOUSE_DOWN")
+    if DB().enabled then
+        pcall(events.RegisterEvent, events, "GLOBAL_MOUSE_DOWN")
+        pcall(events.RegisterEvent, events, "GLOBAL_MOUSE_UP")
     else events:UnregisterAllEvents(); watcher:Hide() end
 end
 
