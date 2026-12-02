@@ -127,4 +127,7 @@ end
 
 -- Chat shortcut: /dqol opens the window (like a left-click on the minimap button).
 SLASH_DESTROZAQOL1 = "/dqol"
-SlashCmdList.DESTROZAQOL = function() ns.Toggle() end
+SlashCmdList.DESTROZAQOL = function(msg)
+    if msg and msg:lower():match("^%s*move") and ns.MoveMatches then return ns.MoveMatches.Debug() end
+    ns.Toggle()
+end

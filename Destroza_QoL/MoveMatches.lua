@@ -110,10 +110,32 @@ local function Build()
     bags:HookScript("OnHide", function() btn:Hide() end)
 end
 
+-- While bank or mail is open, look again every second: switching the mailbox
+-- tab (Inbox / Send Mail) has no event of its own.
+local ticker
+local function Watch(on)
+    if on and not ticker then
+        ticker = C_Timer.NewTicker(1, function() if not busy then Paint() end end)
+    elseif not on and ticker then
+        ticker:Cancel()
+        ticker = nil
+    end
+end
+
+local hooked
+local function HookTabs()
+    if hooked or not SendMailFrame then return end
+    hooked = true
+    SendMailFrame:HookScript("OnShow", function() C_Timer.After(0.05, Paint) end)
+    SendMailFrame:HookScript("OnHide", function() C_Timer.After(0.05, Paint) end)
+end
+
 local ev = CreateFrame("Frame")
 ev:SetScript("OnEvent", function(_, event)
     if event == "BANKFRAME_OPENED" or event == "MAIL_SHOW" then
         Build()
+        HookTabs()
+        Watch(true)
         ev:RegisterEvent("INVENTORY_SEARCH_UPDATE")
         ev:RegisterEvent("BAG_UPDATE_DELAYED")
         ev:RegisterEvent("MAIL_SEND_INFO_UPDATE")
@@ -123,6 +145,7 @@ ev:SetScript("OnEvent", function(_, event)
         ev:UnregisterEvent("BAG_UPDATE_DELAYED")
         ev:UnregisterEvent("MAIL_SEND_INFO_UPDATE")
         busy = false
+        Watch(false)
         if btn then btn:Hide() end
     else
         Paint()
@@ -140,11 +163,20 @@ function M.Apply()
     end
 end
 
+-- /dqol move: says why the button shows or not.
+function M.Debug()
+    local bags = _G.EUI_Bags
+    local target = Target()
+    ns.Print(("Move matches: option %s, EUI bags %s, target %s, search \"%s\", button %s, matches %d.")
+        :format(DB().moveMatches and "on" or "off",
+            bags and (bags:IsShown() and "shown" or "hidden") or "missing",
+            target or "none", SearchText(),
+            btn and (btn:IsShown() and "shown" or "hidden") or "not built",
+            target and #Matches(target) or 0))
+    Build(); HookTabs(); Paint()
+end
+
 function M.Init()
     M.Apply()
-    -- the Send tab of the mailbox shows/hides without an event of its own
-    if SendMailFrame then
-        SendMailFrame:HookScript("OnShow", function() C_Timer.After(0.1, Paint) end)
-        SendMailFrame:HookScript("OnHide", function() C_Timer.After(0.1, Paint) end)
-    end
+    HookTabs()
 end

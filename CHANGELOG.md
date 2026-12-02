@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.30.1
+- Move search matches: the button now also appears when you switch from Inbox to Send Mail (checked every second while bank or mail is open).
+- New `/dqol move` prints why the button shows or not.
+
 ## v1.30.0
 - New: Move search matches (General page > Bags, on by default), like Baganator's transfer button. At the bank or the mailbox's Send tab, type into the EllesmereUI bag search: a button above the bags moves every matching bag item into the bank, or attaches it to the mail (unbound items only, up to the 12 attachment slots). It uses the game's own search result, so it moves exactly what the bags show; off in combat. New file: restart WoW once.
 
