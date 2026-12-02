@@ -77,7 +77,7 @@ local function Report(obj, kind)
         local addon = AddonOf(src) or (obj.IsForbidden and obj:IsForbidden() and "Blizzard (forbidden)") or "?"
         local w, h = obj:GetSize()
         local alpha = obj.GetEffectiveAlpha and obj:GetEffectiveAlpha() or 1
-        lines[1] = ("camera did not turn - |cffffd100%s|r had the mouse (addon: |cffffd100%s|r)"):format(key, addon)
+        lines[1] = ("camera did not turn - you pressed on |cffffd100%s|r (addon: |cffffd100%s|r)"):format(key, addon)
         lines[2] = ("   %s %s, %dx%d, visible %d%%%s"):format(obj:GetFrameStrata() or "?", obj:GetFrameLevel() or 0,
             math.floor((w or 0) + 0.5), math.floor((h or 0) + 0.5), math.floor(alpha * 100 + 0.5),
             NamedParent(obj) and (", inside " .. NamedParent(obj)) or "")
@@ -92,7 +92,7 @@ local function Report(obj, kind)
     while #log > 10 do table.remove(log) end
 end
 
-local looked
+local looked, downFocus
 watcher:SetScript("OnUpdate", function(self)
     local held = IsMouseButtonDown("RightButton")
     if IsMouselooking() then
@@ -111,17 +111,21 @@ watcher:SetScript("OnUpdate", function(self)
     local s = UIParent:GetEffectiveScale()
     if math.abs(x - startX) / s + math.abs(y - startY) / s >= MOVE_PX then
         self:Hide()
-        Report(Foci()[1])
+        Report(downFocus)
     elseif GetTime() - startT > WINDOW then
         -- held still without turning: report too (the cursor may be frozen)
         self:Hide()
-        Report(Foci()[1], "held")
+        Report(downFocus, "held")
     end
 end)
 
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, _, button)
     if button ~= "RightButton" or not DB().enabled then return end
+    -- the frame under the mouse when the button went down decides whether
+    -- the camera turns, not where the cursor is later
+    local f = Foci()[1]
+    downFocus = (f and f ~= WorldFrame) and f or nil
     startX, startY = GetCursorPosition()
     startT = GetTime()
     looked = nil
