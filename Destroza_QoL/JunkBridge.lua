@@ -97,6 +97,9 @@ local function HookBaganatorJunk()
     local ok, err = pcall(API.RegisterJunkPlugin, "Destroza QoL (Naowh junk + Trash)", "destroza_junk",
         function(_, _, itemID, itemLink)
             if not itemID and itemLink then itemID = ItemIDOf(itemLink) end
+            -- grey items stay junk, as with Baganator's own "Poor quality" setting
+            local q = itemID and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(itemID)
+            if q == 0 then return true end
             return IsJunk(itemID)
         end)
     if not ok then geterrorhandler()(err) end

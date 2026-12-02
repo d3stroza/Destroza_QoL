@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.31.1
+- Baganator junk plugin: grey (poor quality) items count as junk too, as with Baganator's default.
+
 ## v1.31.0
 - Baganator support:
   - **Gold Icons**: the Vendor / AH / Disenchant icon is a Baganator corner widget ("Destroza Gold Icons", top right by default; the corner is picked in Baganator's settings > Icons).
