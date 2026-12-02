@@ -341,7 +341,7 @@ function ns.pageBuilders.myslot(page)
     end
     AdvHead("Remove everything now")
     local function Danger(label, what, word)
-        local b = W.Button(right, label, 226, 20, function()
+        local b = W.Button(right, label, 226, 22, function()
             W.Dialog({ title = label, text = ("Type |cffff5050%s|r to confirm. This can't be undone (export a backup first)."):format(word),
                 input = "", ok = "Remove", onOk = function(t)
                     if t == word then D.ClearAll(what) else ns.Print("Not removed - type " .. word .. " to confirm.") end
@@ -405,13 +405,13 @@ function ns.pageBuilders.myslot(page)
         if p then status:SetText(("Importing... %d%%"):format(math.floor(p * 100))) end
     end
 
-    local bExp = W.Button(mid, "Export", 120, 26, Export, "Your action bars, key bindings and macros as one string (what is ticked on the right).")
+    local bExp = W.Button(mid, "Export", 120, 28, Export, "Your action bars, key bindings and macros as one string (what is ticked on the right).")
     bExp:SetPoint("BOTTOMLEFT", 0, 30)
-    local bImp = W.Button(mid, "Import", 120, 26, Import, "Applies the string in the text box to this character.")
+    local bImp = W.Button(mid, "Import", 120, 28, Import, "Applies the string in the text box to this character.")
     bImp:SetPoint("LEFT", bExp, "RIGHT", 8, 0)
-    local bSel = W.Button(mid, "Select all", 90, 26, function() box:SelectAll() end, "Then Ctrl+C to copy.")
+    local bSel = W.Button(mid, "Select all", 90, 28, function() box:SelectAll() end, "Then Ctrl+C to copy.")
     bSel:SetPoint("LEFT", bImp, "RIGHT", 8, 0)
-    local bClr = W.Button(mid, "Empty box", 90, 26, function() box:SetText(""); selected = nil; status:SetText(""); Paint() end)
+    local bClr = W.Button(mid, "Empty box", 90, 28, function() box:SetText(""); selected = nil; status:SetText(""); Paint() end)
     bClr:SetPoint("LEFT", bSel, "RIGHT", 8, 0)
     local hint = W.Text(mid, 10, W.DIM_A)
     hint:SetPoint("BOTTOMLEFT", 2, 8)

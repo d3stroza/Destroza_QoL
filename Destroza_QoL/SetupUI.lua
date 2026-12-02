@@ -90,7 +90,7 @@ function ns.pageBuilders.setup(page)
         Dirty()
     end
 
-    applyBtn = W.Button(left, "Apply", 140, 26, function()
+    applyBtn = W.Button(left, "Apply", 140, 28, function()
         local changed, reload = P.Apply(sources, picks)
         wipe(picks)
         for _, r in ipairs(rowsFrames) do if r.dd then r.dd:Update() end end
@@ -102,9 +102,9 @@ function ns.pageBuilders.setup(page)
             ok = "Reload", onOk = function() ReloadUI() end })
     end, "Switches every addon whose pick differs from its current profile.")
     applyBtn:SetPoint("BOTTOMRIGHT", -12, 12)
-    local refresh = W.Button(left, "Refresh list", 110, 26, function() BuildRows() end)
+    local refresh = W.Button(left, "Refresh list", 110, 28, function() BuildRows() end)
     refresh:SetPoint("RIGHT", applyBtn, "LEFT", -8, 0)
-    local dzp = W.Button(left, "Destroza Profiles", 140, 26, function()
+    local dzp = W.Button(left, "Destroza Profiles", 140, 28, function()
         if _G.DestrozaProfiles then DestrozaProfiles.Open("qol") end
     end, "Account-wide profiles of all Destroza addons: Default for every character, own choice per character, new, copy, rename, delete, export and import.")
     dzp:SetPoint("BOTTOMLEFT", 12, 12)
@@ -129,14 +129,14 @@ function ns.pageBuilders.setup(page)
     cvBox:SetPoint("RIGHT", -10, 0)
     cvBox:SetHeight(230)
 
-    local bCopy = W.Button(right, "Copy my CVars", 130, 24, function()
+    local bCopy = W.Button(right, "Copy my CVars", 130, 22, function()
         local text, n = C.Export()
         cvBox:SetText(text)
         cvBox:SelectAll()
         cvInfo:SetText(("|cffffffff%d|r changed CVars - Ctrl+C to copy, then paste on the other character."):format(n))
     end, "Puts every changed CVar into the box and selects it - press Ctrl+C.")
     bCopy:SetPoint("TOPLEFT", cvBox, "BOTTOMLEFT", 0, -8)
-    local bApply = W.Button(right, "Apply pasted CVars", 150, 24, function()
+    local bApply = W.Button(right, "Apply pasted CVars", 150, 22, function()
         local text = cvBox:GetText()
         local list = C.Parse(text)
         if not list then ns.Print("Paste a CVar string (it starts with !DQCV1!) into the box first."); return end
@@ -170,7 +170,7 @@ function ns.pageBuilders.setup(page)
     end, function() return msPick end, function(v) msPick = v end, "pick a saved profile")
     dd:SetPoint("TOPLEFT", msInfo, "BOTTOMLEFT", 0, -10)
 
-    local bLoad = W.Button(right, "Load onto this character", 160, 24, function()
+    local bLoad = W.Button(right, "Load onto this character", 160, 22, function()
         local value
         for _, p in ipairs(D.Exports()) do if p.name == msPick then value = p.value end end
         if not value then ns.Print("Pick a saved Myslot profile first."); return end

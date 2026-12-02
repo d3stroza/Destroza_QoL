@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.29.5
+- Uniform style across the Destroza addons: buttons are 22 px (normal), 18 px (small) or 28 px (large) high - the 16, 20, 24 and 26 px ones moved to these sizes.
+
 ## v1.27.0
 - Notes: note windows. Drag a list's name (Account or a character) out of the Notes page - or click its "Pop out" button - and it becomes a small window of its own that stays open without the big window. Several at once, one per list.
   - Plain look: dark see-through background (EllesmereUI's default, black at 75%), adjustable with - / + in the bar.

@@ -166,11 +166,11 @@ local function BuildGeneral(page)
         "A third line: how many mobs are left to the next level, from the average XP of your last "
         .. "20 killed mobs (quest XP does not count).", 16)
         :SetActiveWhen(function() return ns.db.pullXP.enabled end, "Inactive: XP per Pull is off.")
-    local pxReset = W.Button(col2, "Reset pulls", 90, 20, function()
+    local pxReset = W.Button(col2, "Reset pulls", 90, 22, function()
         if ns.PullXP then ns.PullXP.ResetPulls() end
     end, "Forget the recorded pulls and mobs, e.g. after switching to another spot.")
     pxReset:SetPoint("TOPLEFT", 28, L2.Y())
-    local pxPos = W.Button(col2, "Reset position", 100, 20, function()
+    local pxPos = W.Button(col2, "Reset position", 100, 22, function()
         if ns.PullXP then ns.PullXP.ResetPos() end
     end, "Back under EllesmereUI's XP bar.")
     pxPos:SetPoint("LEFT", pxReset, "RIGHT", 6, 0)
@@ -269,7 +269,7 @@ local function BuildAuto(page)
     local pairInfo = W.Text(col1, 11, 0.6)
     pairInfo:SetPoint("TOPLEFT", 28, L1.Y() - 2)
     L1.Space(20)
-    local pairBtn = W.Button(col1, "Use current group as duo", 190, 20, function()
+    local pairBtn = W.Button(col1, "Use current group as duo", 190, 22, function()
         if ns.DuoLoot then ns.DuoLoot.UseCurrentGroup() end
         page:Refresh()
     end, "Group up with just your duo partner, then click: you and your partner become the duo pair.")
