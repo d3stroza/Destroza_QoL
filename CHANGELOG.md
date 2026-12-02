@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.30.0
+- New: Move search matches (General page > Bags, on by default), like Baganator's transfer button. At the bank or the mailbox's Send tab, type into the EllesmereUI bag search: a button above the bags moves every matching bag item into the bank, or attaches it to the mail (unbound items only, up to the 12 attachment slots). It uses the game's own search result, so it moves exactly what the bags show; off in combat. New file: restart WoW once.
+
 ## v1.29.5
 - Uniform style across the Destroza addons: buttons are 22 px (normal), 18 px (small) or 28 px (large) high - the 16, 20, 24 and 26 px ones moved to these sizes.
 
