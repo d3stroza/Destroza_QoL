@@ -60,7 +60,17 @@ function ns.pageBuilders.bags(page)
             y = y - 28
             return b
         end
+        function L.Drop(label, x, w, items, get, set)
+            local t = W.Text(p, 11, 0.9)
+            t:SetPoint("TOPLEFT", x, y - 4)
+            t:SetText(label)
+            local d = W.Dropdown(p, w, items, get, function(v) set(v); page:Refresh() end)
+            d:SetPoint("TOPLEFT", x + t:GetStringWidth() + 8, y)
+            widgets[#widgets + 1] = d
+            return d, t
+        end
         function L.Space(h) y = y - h end
+        function L.Y() return y end
         return L, p
     end
 
@@ -103,6 +113,22 @@ function ns.pageBuilders.bags(page)
     A.Slider("Items listed", 0, 10, 1, function() return ns.db.bagworth.top end,
         function(v) ns.db.bagworth.top = v; ns.BagWorth.Refresh() end,
         function(v) return tostring(v) end, "How many of the most valuable items the card lists (and numbers). 0: only the total.")
+
+    -- Baganator look: font of the slot texts, quality border thickness
+    local BL = ns.BaganatorLook
+    local function Names(list) local t = {} for i, e in ipairs(list) do t[i] = e[1] end return t end
+    local function Apply() if BL then BL.Apply() end end
+    A.Head("Baganator look")
+    local fontDD = A.Drop("Font", 30, 150, function() return BL and Names(BL.FONTS) or {} end,
+        function() return ns.db.baga.font end, function(v) ns.db.baga.font = v; Apply() end)
+    local outDD = A.Drop("", 250, 130, function() return BL and Names(BL.OUTLINES) or {} end,
+        function() return ns.db.baga.outline end, function(v) ns.db.baga.outline = v; Apply() end)
+    A.Space(28)
+    A.Slider("Quality border", 0, 4, 1, function() return ns.db.baga.border end,
+        function(v) ns.db.baga.border = v; Apply() end,
+        function(v) return v == 0 and "skin default" or (v .. " px") end,
+        "Thickness of the coloured item quality border on Baganator's slots, in screen pixels. 0: as the skin draws it.")
+    local bagaNote = A.Text("", 0.8, 18)
 
     -------------------------------------------------------------------------
     -- Right: Junk
@@ -149,6 +175,8 @@ function ns.pageBuilders.bags(page)
         for _, w in ipairs(widgets) do if w.Update then w:Update() end end
         lootWarn:SetText(ns.FastLoot.OtherLooterLoaded()
             and (RED .. "SpeedyAutoLoot is still on - Fast Loot waits until you turn it off in the AddOns list.|r") or "")
+        bagaNote:SetText(BL and BL.Available() and "Font: texts on the slots (count, item level, BoE). Size: Baganator settings > Icons."
+            or "|cffff5050Baganator not found - these settings do nothing.|r")
         local n = ns.Junk.TrashCount()
         trashLine:SetText(n == 0 and "No Trash marks on this character."
             or ("%d item%s marked as Trash on this character."):format(n, n == 1 and "" or "s"))

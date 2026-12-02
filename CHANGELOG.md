@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.32.0
+- New **Baganator look** (Bags & Loot page): font and outline of the texts on Baganator's bag slots (stack count, item level, BoE ...) - EllesmereUI font, Friz Quadrata, Arial Narrow, Morpheus or Skurri - and the thickness of the item quality border (1-4 screen pixels). Works with every Baganator skin; "Skin default" / 0 leaves Baganator as it is.
+
 ## v1.31.1
 - Baganator junk plugin: grey (poor quality) items count as junk too, as with Baganator's default.
 

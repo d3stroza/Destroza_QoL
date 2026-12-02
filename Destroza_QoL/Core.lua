@@ -80,6 +80,7 @@ local DEFAULTS = {
     profCd = { hide = {} },       -- Naowh profession cooldowns: characters never shown
     moveMatches = true,   -- bank/mail: move bag items matching the bag search
     itemRackSkin = true,  -- ItemRack in the EllesmereUI look
+    baga = { font = "Skin default", outline = "Outline", border = 0 }, -- Baganator: slot text font, quality border px (0 = skin)
     camWatch = { enabled = true, log = {} }, -- camera detective: who blocked right-click turning
     pullXP = { enabled = true, locked = false, mobs = true, classes = { MAGE = true, PALADIN = true } }, -- XP per Pull / Pulls to level texts (pos = where moved to)
     minimap = { hide = false, minimapPos = 200 },
@@ -144,6 +145,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         if ns.CamWatch then ns.CamWatch.Init() end
         if ns.ItemRackSkin then ns.ItemRackSkin.Init() end
         if ns.MoveMatches then ns.MoveMatches.Init() end
+        if ns.BaganatorLook then ns.BaganatorLook.Init() end
         if ns.BoHRoute then ns.BoHRoute.Init() end
         if ns.InitMinimap then ns.InitMinimap() end
     end
