@@ -93,6 +93,11 @@ local function PaintBorder(button)
     end
     if ib then ib:SetAlpha(0) end
     if ib and ib:IsShown() then
+        -- items that don't match the bag search (or the current context) are
+        -- greyed out by Baganator: our border fades with them
+        local so, co = button.searchOverlay, button.ItemContextOverlay
+        local dim = (so and so:IsShown()) or (co and co:IsShown())
+        e:SetAlpha(dim and 0.3 or 1)
         local r, g, b = ib:GetVertexColor()
         for _, t in ipairs(e.edges) do t:SetColorTexture(r or 1, g or 1, b or 1, 1) end
         LayoutEdges(e, button)
@@ -124,6 +129,15 @@ local function SetupButton(button)
         hooksecurefunc(ib, "Show", Follow)
         hooksecurefunc(ib, "Hide", Follow)
         if ib.SetShown then hooksecurefunc(ib, "SetShown", Follow) end
+    end
+    for _, key in ipairs({ "searchOverlay", "ItemContextOverlay" }) do
+        local o = button[key]
+        local function Follow() PaintBorder(button) end
+        if o then
+            hooksecurefunc(o, "Show", Follow)
+            hooksecurefunc(o, "Hide", Follow)
+            if o.SetShown then hooksecurefunc(o, "SetShown", Follow) end
+        end
     end
     if button.Count then ApplyFont(button.Count) end
     PaintBorder(button)
