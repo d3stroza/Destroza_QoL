@@ -1,7 +1,8 @@
 -- Destroza QoL - Junk Bridge (was the Destroza_JunkBridge addon)
 -- 1. Naowh junk in the EllesmereUI Junk category: EllesmereUI Bags treats what
 --    Naowh Forever's Junk Marker calls junk (for the character you are on) as
---    junk too. Nothing is written into EllesmereUI's data.
+--    junk too. Nothing is written into EllesmereUI's data. With Baganator the
+--    same as a Baganator junk plugin.
 -- 2. Trash marks: for items Naowh won't call junk (no sell price, quest items,
 --    keys ...): middle-click in the bags, per character.
 -- 3. Auto sort: presses EllesmereUI's Sort button each time the bags open.
@@ -84,7 +85,30 @@ local function Hook(cm)
     end
 end
 
+-- Baganator: a junk plugin ("Destroza QoL"): Naowh junk and Trash marks get
+-- Baganator's junk coin and its Junk category. Baganator picks it by itself
+-- when no other junk plugin is set (settings > Junk).
+local bagaJunk = false
+local function HookBaganatorJunk()
+    if bagaJunk then return true end
+    local API = _G.Baganator and _G.Baganator.API
+    if not (API and type(API.RegisterJunkPlugin) == "function") then return false end
+    bagaJunk = true
+    local ok, err = pcall(API.RegisterJunkPlugin, "Destroza QoL (Naowh junk + Trash)", "destroza_junk",
+        function(_, _, itemID, itemLink)
+            if not itemID and itemLink then itemID = ItemIDOf(itemLink) end
+            return IsJunk(itemID)
+        end)
+    if not ok then geterrorhandler()(err) end
+    return true
+end
+function J.BaganatorAvailable() return _G.Baganator ~= nil and _G.Baganator.API ~= nil end
+
 function J.Refresh()
+    if bagaJunk then
+        local API = _G.Baganator and _G.Baganator.API
+        if API and API.RequestItemButtonsRefresh then pcall(API.RequestItemButtonsRefresh) end
+    end
     local cm = CM()
     if cm and cm.OnJunkChanged then cm:OnJunkChanged() end
     local bags = _G.EUI_Bags
@@ -303,7 +327,8 @@ local function Connect()
     local done = true
     if d.enabled or d.trash then
         local cm = CM()
-        if cm then Hook(cm) else done = false end
+        local baga = HookBaganatorJunk()
+        if cm then Hook(cm) elseif not baga then done = false end
         ListenToNaowh()
         if not listening then done = false end
     end

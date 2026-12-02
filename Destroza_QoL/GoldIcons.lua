@@ -1,7 +1,7 @@
 -- Destroza QoL - Gold Icons (was the Destroza_GoldIcons addon)
 -- Shows the best way to turn an item into gold - Vendor, Auction House or
--- Disenchant - as an icon on the bag slot, in the item tooltip and as bag
--- categories in EllesmereUI Bags. Prices: Naowh Forever (The Market), else
+-- Disenchant - as an icon on the bag slot (EllesmereUI Bags, Baganator or
+-- Blizzard bags), in the item tooltip and as bag categories in EllesmereUI Bags. Prices: Naowh Forever (The Market), else
 -- Auctionator, else vendor prices only.
 -- Lightweight: nothing is hooked while it is off, and prices are only worked
 -- out again while bags are open.
@@ -265,7 +265,41 @@ local function HookBlizzardBags()
     blizzHooked = true
 end
 
+-- Baganator: our icon is one of its corner widgets (the corner is picked in
+-- Baganator's settings > Icons, like its other corner icons).
+local bagaHooked = false
+local function BagaAPI() return _G.Baganator and _G.Baganator.API end
+
+local function HookBaganator()
+    if bagaHooked then return true end
+    local API = BagaAPI()
+    if not (API and type(API.RegisterCornerWidget) == "function") then return false end
+    bagaHooked = true
+    local ok, err = pcall(API.RegisterCornerWidget, "Destroza Gold Icons", "destroza_gold",
+        -- onUpdate: true = show, false = hide, nil = item data still loading
+        function(tex, details)
+            local link = details and details.itemLink
+            if not link then return false end
+            if not GetItemInfo(link) then return nil end
+            local method = SlotMethod(link, details.itemCount or 1, details.isBound)
+            if not method then return false end
+            local size = db().size
+            tex:SetSize(size, size)
+            tex:SetTexture(G.INFO[method].icon)
+            return true
+        end,
+        function(itemButton)
+            local tex = itemButton:CreateTexture(nil, "OVERLAY", nil, 7)
+            tex:SetSize(db().size, db().size)
+            return tex
+        end,
+        { corner = "top_right", priority = 1 })
+    if not ok then geterrorhandler()(err) end
+    return true
+end
+
 local function AnyBagOpen()
+    if bagaHooked then return true end   -- Baganator only repaints what is shown
     local bags = _G.EUI_Bags
     if bags and bags.IsShown and bags:IsShown() then return true end
     local bank = _G.EUI_BankFrame
@@ -280,6 +314,10 @@ local function AnyBagOpen()
 end
 
 local function RefreshBags()
+    if bagaHooked then
+        local API = BagaAPI()
+        if API and API.RequestItemButtonsRefresh then pcall(API.RequestItemButtonsRefresh) end
+    end
     for btn, tex in pairs(tracked) do
         if not db().enabled or not db().showOnSlots then tex:Hide()
         elseif tex:IsShown() then ApplyLook(btn, tex) end
@@ -481,12 +519,14 @@ local started = false
 local function Start()
     if started then return end
     started = true
+    HookBaganator()
     if not HookEUIBags() then
-        HookBlizzardBags()
+        if not bagaHooked then HookBlizzardBags() end
         local tries = 0
         local t
         t = C_Timer.NewTicker(1, function()
             tries = tries + 1
+            HookBaganator()
             if HookEUIBags() or tries >= 10 then t:Cancel() end
         end)
     end

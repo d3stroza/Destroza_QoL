@@ -225,7 +225,8 @@ function ns.pageBuilders.gold(page)
     Rule(deSkill, function() return D().show.disenchant end, "Inactive: Disenchant icons are off.")
     Rule(onlyDE, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
     Rule(enchOnly, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
-    Rule(corner, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
+    Rule(corner, function() return D().showOnSlots and not (_G.Baganator and _G.Baganator.API) end,
+        "Inactive: with Baganator the corner is picked in Baganator's settings > Icons (\"Destroza Gold Icons\").")
     Rule(size, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
     local TIPOFF = "Inactive: \"Show in tooltip\" is Off."
     Rule(tipSize, function() return D().tooltipMode ~= "off" end, TIPOFF)

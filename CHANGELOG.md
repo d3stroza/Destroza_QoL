@@ -1,5 +1,12 @@
 # Patch notes – Destroza QoL
 
+## v1.31.0
+- Baganator support:
+  - **Gold Icons**: the Vendor / AH / Disenchant icon is a Baganator corner widget ("Destroza Gold Icons", top right by default; the corner is picked in Baganator's settings > Icons).
+  - **Junk Bridge**: Naowh junk and Trash marks become a Baganator junk plugin ("Destroza QoL"); Baganator picks it by itself when no other junk plugin is set.
+  - **Bag Worth**: the card sits on top of Baganator's bag window; the rank numbers are a corner widget ("Destroza Bag Worth rank").
+- Move search matches and Auto sort stay EllesmereUI Bags only (Baganator has its own Transfer button and auto sort).
+
 ## v1.30.1
 - Move search matches: the button now also appears when you switch from Inbox to Send Mail (checked every second while bank or mail is open).
 - New `/dqol move` prints why the button shows or not.

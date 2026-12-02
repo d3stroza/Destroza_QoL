@@ -1,5 +1,5 @@
 -- Destroza QoL - Bag Worth (own version of Naowh's Bag Worth)
--- A card on top of your bags: what they would fetch in total and the most
+-- A card on top of your bags (EllesmereUI Bags, Baganator or Blizzard bags): what they would fetch in total and the most
 -- valuable items (1-10, your choice). Optional square rank numbers on those
 -- items' bag slots. An item counts at the higher of its auction price after
 -- the 5% cut and its vendor price; soulbound items at the vendor price.
@@ -159,6 +159,51 @@ local function RepaintSlots()
     end
 end
 
+-- Baganator: the rank number is one of its corner widgets ("Destroza Bag
+-- Worth rank", corner picked in Baganator's settings > Icons).
+local bagaWidget = false
+local function HookBaganatorWidget()
+    if bagaWidget then return end
+    local API = _G.Baganator and _G.Baganator.API
+    if not (API and type(API.RegisterCornerWidget) == "function") then return end
+    bagaWidget = true
+    local ok, err = pcall(API.RegisterCornerWidget, "Destroza Bag Worth rank", "destroza_bagworth",
+        function(b, details)
+            if not (db().enabled and db().slotNumbers) or Blocked() then return false end
+            local loc = details and details.itemLocation
+            if not (loc and loc.IsBagAndSlot and loc:IsBagAndSlot()) then return false end
+            local bag, slot = loc:GetBagAndSlot()
+            local rank = bag and slot and rankAt[bag .. ":" .. slot]
+            if not rank then return false end
+            local r, g, bl = W.Accent()
+            b.bg:SetColorTexture(r * 0.35, g * 0.35, bl * 0.35, 0.95)
+            b.edge:SetColorTexture(r, g, bl, 0.9)
+            b.text:SetText(rank)
+            return true
+        end,
+        function(itemButton)
+            local b = CreateFrame("Frame", nil, itemButton)
+            b:SetSize(15, 15)
+            b:SetFrameLevel((itemButton:GetFrameLevel() or 1) + 6)
+            b.edge = b:CreateTexture(nil, "BORDER")
+            b.edge:SetPoint("TOPLEFT", -1, 1)
+            b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+            b.bg = b:CreateTexture(nil, "ARTWORK")
+            b.bg:SetAllPoints()
+            b.text = W.Text(b, 10, 1)
+            b.text:SetPoint("CENTER", 0, 0)
+            b.text:SetJustifyH("CENTER")
+            return b
+        end,
+        { corner = "top_left", priority = 2 })
+    if not ok then geterrorhandler()(err) end
+end
+local function RepaintBaganator()
+    if not bagaWidget then return end
+    local API = _G.Baganator and _G.Baganator.API
+    if API and API.RequestItemButtonsRefresh then pcall(API.RequestItemButtonsRefresh) end
+end
+
 local overlayOn = false
 local function SetOverlay(on)
     local bags = _G.EUI_Bags
@@ -191,9 +236,31 @@ local function Money(c)
     return table.concat(t, " ")
 end
 
+-- Baganator's backpack windows ("Baganator_SingleViewBackpackViewFrame<skin>"
+-- and the category view): found by name once Baganator has made them.
+local bagaFrames = {}
+local function FindBaganator()
+    if not _G.Baganator then return false end
+    local found = false
+    for k, v in pairs(_G) do
+        if type(k) == "string" and type(v) == "table" and k:find("^Baganator_%a+ViewBackpackViewFrame")
+            and v.HookScript and v.IsShown and bagaFrames[v] == nil then
+            bagaFrames[v] = false   -- false: not hooked yet
+            found = true
+        end
+    end
+    return found or next(bagaFrames) ~= nil
+end
+
 local function BagFrame()
     local eui = _G.EUI_Bags
+    if eui and eui.IsShown and eui:IsShown() then return eui end
+    for f in pairs(bagaFrames) do
+        if f:IsShown() then return f end
+    end
     if eui and eui.IsShown then return eui end
+    local any = next(bagaFrames)
+    if any then return any end
     return _G.ContainerFrameCombinedBags or _G.ContainerFrame1
 end
 
@@ -349,6 +416,7 @@ local function Refresh()
         Read()
         PaintCard()
         RepaintSlots()
+        RepaintBaganator()
         if missing then C_Timer.After(1, Refresh) end   -- item names still loading
     end)
 end
@@ -368,17 +436,35 @@ zone:SetScript("OnEvent", function()
     end
 end)
 
+local function OnBagsShow()
+    if not db().enabled then return end
+    ev:RegisterEvent("BAG_UPDATE_DELAYED")
+    Refresh()
+end
+local function OnBagsHide()
+    local f = BagFrame()
+    if not (f and f:IsShown()) then ev:UnregisterEvent("BAG_UPDATE_DELAYED") end
+end
+
 local hooked = false
 local function HookBags()
+    -- Baganator windows (all of them: single and category view)
+    if FindBaganator() then
+        HookBaganatorWidget()
+        for f, done in pairs(bagaFrames) do
+            if not done then
+                f:HookScript("OnShow", OnBagsShow)
+                f:HookScript("OnHide", OnBagsHide)
+                bagaFrames[f] = true
+            end
+        end
+        return true
+    end
     if hooked then return true end
     local parent = BagFrame()
     if not (parent and parent.HookScript) then return false end
-    parent:HookScript("OnShow", function()
-        if not db().enabled then return end
-        ev:RegisterEvent("BAG_UPDATE_DELAYED")
-        Refresh()
-    end)
-    parent:HookScript("OnHide", function() ev:UnregisterEvent("BAG_UPDATE_DELAYED") end)
+    parent:HookScript("OnShow", OnBagsShow)
+    parent:HookScript("OnHide", OnBagsHide)
     hooked = true
     return true
 end
@@ -391,7 +477,18 @@ function B.Update()
         ev:UnregisterEvent("BAG_UPDATE_DELAYED")
         if card then card:Hide() end
         for _, b in pairs(badges) do b:Hide() end
+        RepaintBaganator()
         return
+    end
+    if _G.Baganator and not next(bagaFrames) then
+        -- Baganator makes its windows a moment after login
+        local tries = 0
+        local t
+        t = C_Timer.NewTicker(2, function()
+            tries = tries + 1
+            HookBags()
+            if next(bagaFrames) or tries >= 10 then t:Cancel() end
+        end)
     end
     if not HookBags() then
         local tries = 0

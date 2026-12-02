@@ -97,7 +97,7 @@ function ns.pageBuilders.bags(page)
     A.Check("Show Bag Worth on my bags", g, s)
     g, s = bw("slotNumbers")
     A.Check("Rank numbers on the items in the bags", g, s,
-        "A small square with the item's rank (1, 2, 3 ...) on its bag slot.", 16)
+        "A small square with the item's rank (1, 2, 3 ...) on its bag slot. Baganator: the corner is picked in its settings > Icons (\"Destroza Bag Worth rank\").", 16)
     g, s = bw("offInRaid")
     A.Check("Off in raids", g, s, "Inside a raid instance there is no card and no numbers, and nothing is worked out.", 16)
     A.Slider("Items listed", 0, 10, 1, function() return ns.db.bagworth.top end,
@@ -112,10 +112,12 @@ function ns.pageBuilders.bags(page)
         function(v) ns.db.junk[k] = v; ns.Junk.Update() end end
     B.Head("Junk")
     B.Text("You mark junk with Naowh's Junk Marker (Alt-click in the bags). This puts those items into "
-        .. "EllesmereUI's Junk category, so they sit together and get sold with it. Your marks stay per character.",
-        W.DIM_A, 58)
+        .. "the Junk category of EllesmereUI Bags or Baganator, so they sit together and get sold with it. "
+        .. "Your marks stay per character.",
+        W.DIM_A, 70)
     g, s = jk("enabled")
-    B.Check("Naowh junk into the EllesmereUI Junk category", g, s)
+    B.Check("Naowh junk into the Junk category", g, s,
+        "EllesmereUI Bags: its Junk category. Baganator: the junk plugin \"Destroza QoL\" (Baganator settings > Junk; it is picked by itself when no other plugin is set).")
     g, s = jk("includeRules")
     B.Check("Also Naowh's \"Junk by rule\"", g, s,
         "Items Naowh calls junk through its rules (Can't wear, Outlevelled), not only items you marked yourself.", 16)
@@ -133,14 +135,14 @@ function ns.pageBuilders.bags(page)
     B.Head("Sorting")
     g, s = jk("autoSort")
     B.Check("Sort the bags automatically when they open", g, s,
-        "Presses EllesmereUI's Sort button for you (never in combat). OneBag / MultiBag: it only sorts once you "
+        "EllesmereUI Bags only (Baganator has its own auto sort in its settings). Presses EllesmereUI's Sort button for you (never in combat). OneBag / MultiBag: it only sorts once you "
         .. "have ticked \"Don't show me again\" in EllesmereUI's sort question.")
     g, s = jk("muteSortSound")
     B.Check("No sound when sorting", g, s,
         "Mutes only the clean-up sound when sorting - automatic, clicked by you, bags and bank. Every other sound stays.")
 
     B.Head("Status")
-    local status = B.Text("", 0.9, 80)
+    local status = B.Text("", 0.9, 98)
     status:SetSpacing(3)
 
     function page:Refresh()
@@ -155,6 +157,7 @@ function ns.pageBuilders.bags(page)
         status:SetText(table.concat({
             "EllesmereUI Bags: " .. YesNo(J.EUIAvailable(), "found", "not found"),
             "EllesmereUI Junk Marker (coin icon): " .. YesNo(J.EUIJunkMarkerOn(), "on", "off - no Junk category"),
+            "Baganator: " .. YesNo(J.BaganatorAvailable(), "found (junk plugin \"Destroza QoL\")", "not found"),
             "Naowh Forever: " .. YesNo(J.NaowhAvailable(), "found", "not found"),
             "Naowh Junk Marker: " .. YesNo(J.NaowhMarkerOn(), "on", "off"),
         }, "\n"))

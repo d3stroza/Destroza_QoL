@@ -200,7 +200,7 @@ local function BuildGeneral(page)
     L2.Head("Bags")
     L2.Check("Move search matches", function() return ns.db.moveMatches end,
         function(v) ns.db.moveMatches = v and true or false; if ns.MoveMatches then ns.MoveMatches.Apply() end end,
-        "At the bank or the mailbox's Send tab: type into the EllesmereUI bag search and a button above the bags moves every matching bag item into the bank, or attaches it to the mail (unbound items, up to 12).")
+        "At the bank or the mailbox's Send tab: type into the EllesmereUI bag search and a button above the bags moves every matching bag item into the bank, or attaches it to the mail (unbound items, up to 12). EllesmereUI Bags only - Baganator has its own Transfer button for this.")
     L2.Space(10)
     L2.Head("Skins")
     L2.Check("ItemRack in EllesmereUI look", function() return ns.db.itemRackSkin end,
