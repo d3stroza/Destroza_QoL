@@ -1,8 +1,8 @@
--- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot | Gold Icons | Bars & Binds | Character Setup | Notes | Profiles
+-- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot (Loot & Junk, Gold Icons) | Bars & Binds | Character Setup | Notes | Profiles
 local _, ns = ...
 local W = ns.W
 
-local WIN_W, WIN_H = 940, 620
+local WIN_W, WIN_H = 940, 650
 local frame
 local pages, tabs = {}, {}
 
@@ -20,6 +20,7 @@ end
 
 local searchBox, results
 local function ShowPage()
+    if ns.db.page == "gold" then ns.db.page, ns.db.bagsSub = "bags", "gold" end   -- Gold Icons is a sub-tab now
     for key, p in pairs(pages) do
         local on = ns.db.page == key
         p:SetShown(on)
@@ -334,13 +335,68 @@ ns.pageBuilders.auto = BuildAuto
 local TABS = {
     { "general", "General" },
     { "auto", "Auto" },
-    { "bags", "Bags & Loot" },
-    { "gold", "Gold Icons" },
+    { "bags", "Bags & Loot" },   -- with the sub-tabs Loot & Junk | Gold Icons
     { "myslot", "Bars & Binds" },
     { "setup", "Character Setup" },
     { "notes", "Notes" },
     { "profiles", "Profiles" },
 }
+
+-- Bags & Loot: two sub-tabs - Loot & Junk (BagsUI) and Gold Icons (GoldIconsUI)
+local BAG_SUBS = { { "bags", "Loot & Junk" }, { "gold", "Gold Icons" } }
+local function OpenSub(key)
+    ns.db.bagsSub = key
+    if ns.db.page ~= "bags" then ns.db.page = "bags" end
+end
+local function BuildBagsAndGold(page)
+    local strip = CreateFrame("Frame", nil, page)
+    strip:SetPoint("TOPLEFT", 0, 0)
+    strip:SetPoint("TOPRIGHT", 0, 0)
+    strip:SetHeight(30)
+    local line = strip:CreateTexture(nil, "BORDER")
+    line:SetColorTexture(1, 1, 1, 0.05)
+    line:SetPoint("BOTTOMLEFT", 8, 0)
+    line:SetPoint("BOTTOMRIGHT", -8, 0)
+    line:SetHeight(1)
+    local subs, x = {}, 8
+    for _, t in ipairs(BAG_SUBS) do
+        local key = t[1]
+        local tb = CreateFrame("Button", nil, strip)
+        tb:SetHeight(28)
+        tb:SetPoint("TOPLEFT", x, 0)
+        tb.text = W.Text(tb, 12, 1)
+        tb.text:SetPoint("CENTER")
+        tb.text:SetJustifyH("CENTER")
+        tb.text:SetText(t[2])
+        tb:SetWidth(math.ceil(tb.text:GetStringWidth()) + 24)
+        tb.under = tb:CreateTexture(nil, "OVERLAY")
+        tb.under:SetPoint("BOTTOMLEFT", 10, 0)
+        tb.under:SetPoint("BOTTOMRIGHT", -10, 0)
+        tb.under:SetHeight(2)
+        tb:SetScript("OnClick", function() OpenSub(key); page:Refresh() end)
+        x = x + tb:GetWidth()
+        local f = CreateFrame("Frame", nil, page)
+        f:SetPoint("TOPLEFT", 0, -30)
+        f:SetPoint("BOTTOMRIGHT", 0, 0)
+        f:Hide()
+        ns.buildingPage = key            -- the search finds the options under their sub-tab
+        if ns.pageBuilders[key] then ns.pageBuilders[key](f) end
+        subs[key] = { tab = tb, frame = f }
+    end
+    ns.buildingPage = "bags"
+    function page:Refresh()
+        local cur = subs[ns.db.bagsSub] and ns.db.bagsSub or "bags"
+        local r, g, b = W.Accent()
+        for key, sp in pairs(subs) do
+            local on = key == cur
+            sp.tab.text:SetTextColor(1, 1, 1, on and 1 or 0.6)
+            sp.tab.under:SetColorTexture(r, g, b, 1)
+            sp.tab.under:SetShown(on)
+            sp.frame:SetShown(on)
+            if on and sp.frame.Refresh then sp.frame:Refresh() end
+        end
+    end
+end
 
 -- Profiles tab: the account-wide settings profiles of this addon
 ns.pageBuilders.profiles = function(page)
@@ -409,6 +465,8 @@ end
 
 local function BuildSearch()
     for _, t in ipairs(TABS) do PAGE_NAME[t[1]] = t[2] end
+    PAGE_NAME.bags = "Bags & Loot > Loot & Junk"
+    PAGE_NAME.gold = "Bags & Loot > Gold Icons"
     searchBox = CreateFrame("EditBox", nil, frame)
     searchBox:SetSize(140, 20)
     searchBox:SetPoint("TOPRIGHT", -80, -9)
@@ -457,7 +515,7 @@ local function BuildSearch()
         row:SetScript("OnClick", function(self)
             local e = self.entry
             if not e then return end
-            ns.db.page = e.page
+            if e.page == "bags" or e.page == "gold" then OpenSub(e.page) else ns.db.page = e.page end
             ShowPage()
             results:Hide()
             searchBox:ClearFocus()
@@ -547,7 +605,8 @@ local function Build()
         p:Hide()
         pages[key] = p
         ns.buildingPage = key
-        if ns.pageBuilders[key] then ns.pageBuilders[key](p) end
+        if key == "bags" then BuildBagsAndGold(p)
+        elseif ns.pageBuilders[key] then ns.pageBuilders[key](p) end
         ns.buildingPage = nil
     end
 
@@ -558,6 +617,8 @@ local function Build()
 end
 
 function ns.Toggle(page)
+    if page == "gold" then OpenSub("gold"); page = "bags" end
+    if ns.db.page == "gold" then OpenSub("gold") end   -- saved from before the merge
     if not frame then Build() end
     if page then
         ns.db.page = page

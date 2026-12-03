@@ -86,6 +86,7 @@ local DEFAULTS = {
     pullXP = { enabled = true, locked = false, mobs = true, classes = { MAGE = true, PALADIN = true } }, -- XP per Pull / Pulls to level texts (pos = where moved to)
     minimap = { hide = false, minimapPos = 200 },
     page = "general",
+    bagsSub = "bags",        -- Bags & Loot sub-tab: "bags" (Loot & Junk) | "gold" (Gold Icons)
 }
 
 local function Fill(dst, src)

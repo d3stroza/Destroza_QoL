@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.35.0
+- Bags & Loot and Gold Icons are one tab now: **Bags & Loot** with the sub-tabs **Loot & Junk** and **Gold Icons**. The search finds options under their sub-tab; the window is 30 px taller so nothing gets tighter.
+
 ## v1.34.0
 - Junk marking keys (Bags & Loot > Junk): **Alt-click = Junk** (or Trash when Naowh won't call it junk), **Ctrl-click = Bank**; clicking again with the same key removes the mark. Switch it off for Naowh's own cycle (unmarked > Junk > Bank > unmarked).
 
