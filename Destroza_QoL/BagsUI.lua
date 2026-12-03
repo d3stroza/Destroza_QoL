@@ -138,9 +138,13 @@ function ns.pageBuilders.bags(page)
         function(v) ns.db.junk[k] = v; ns.Junk.Update() end end
     B.Head("Junk")
     B.Text("You mark junk with Naowh's Junk Marker (Alt-click in the bags). This puts those items into "
-        .. "the Junk category of EllesmereUI Bags or Baganator, so they sit together and get sold with it. "
-        .. "Your marks stay per character.",
-        W.DIM_A, 70)
+        .. "the Junk category of EllesmereUI Bags or Baganator, so they sit together and get sold with it.",
+        W.DIM_A, 56)
+    local sg, ss = jk("splitKeys")
+    B.Check("Alt-click = Junk, Ctrl-click = Bank", function() return sg() ~= false end, ss,
+        "Alt-click marks Junk (or Trash, when Naowh won't call it junk), Ctrl-click marks Bank. "
+        .. "Clicking again with the same key removes the mark. Off: Naowh's own cycle with its marking key "
+        .. "(unmarked > Junk > Bank > unmarked). Note: Ctrl-click on gear also opens the dressing room.")
     g, s = jk("enabled")
     B.Check("Naowh junk into the Junk category", g, s,
         "EllesmereUI Bags: its Junk category. Baganator: the junk plugin \"Destroza QoL\" (Baganator settings > Junk; it is picked by itself when no other plugin is set).")

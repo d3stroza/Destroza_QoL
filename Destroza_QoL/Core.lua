@@ -38,6 +38,7 @@ local DEFAULTS = {
         enabled      = true,  -- Naowh junk -> EllesmereUI Junk category
         includeRules = true,  -- also Naowh's "Junk by rule" (Can't wear, Outlevelled)
         trash        = true,  -- own Trash marks (middle-click), per character
+        splitKeys    = true,  -- Alt-click = Junk/Trash, Ctrl-click = Bank, again = unmark (off: Naowh's cycle)
         autoSort     = true,  -- press EllesmereUI's Sort button when the bags open
         muteSortSound = true, -- no clean-up sound when sorting (auto or by hand)
     },

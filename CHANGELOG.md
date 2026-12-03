@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.34.0
+- Junk marking keys (Bags & Loot > Junk): **Alt-click = Junk** (or Trash when Naowh won't call it junk), **Ctrl-click = Bank**; clicking again with the same key removes the mark. Switch it off for Naowh's own cycle (unmarked > Junk > Bank > unmarked).
+
 ## v1.33.0
 - New **Profiles** tab: the account-wide settings profiles of Destroza QoL right in the window (use, Default, new, copy, rename, delete, export, import).
 - Shared Destroza Profiles (v2): the profile panel can sit inside a tab; the stand-alone window with every Destroza addon stays (QoL > Character Setup > Destroza Profiles).

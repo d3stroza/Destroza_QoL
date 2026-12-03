@@ -5,6 +5,8 @@
 --    same as a Baganator junk plugin.
 -- 2. Trash marks: for items Naowh won't call junk (no sell price, quest items,
 --    keys ...): middle-click in the bags, per character.
+--    Marking keys: Alt-click = Junk / Trash, Ctrl-click = Bank, again = unmark
+--    (or Naowh's own cycle).
 -- 3. Auto sort: presses EllesmereUI's Sort button each time the bags open.
 -- Lightweight: hooks are set up only once a part is switched on, the
 -- middle-click listener only runs while Trash marks are on.
@@ -170,17 +172,87 @@ mouse:SetScript("OnEvent", function(_, _, button)
     if id and (C_Item.GetItemCount(id, false) or 0) > 0 then Toggle(id, link) end
 end)
 
--- Naowh's marking click (Alt-click): when Naowh refuses "Junk" it falls
--- through to "Bank". With Trash on: unmarked -> Trash -> Bank -> unmarked.
+-- Naowh's marking click. Two ways (setting "splitKeys"):
+--  * Separate keys (default): Alt-click = Junk (or Trash when Naowh won't call
+--    it junk), Ctrl-click = Bank. Clicking again with the same key unmarks.
+--  * Cycle (Naowh's own): its marking key steps unmarked -> Junk -> Bank ->
+--    unmarked; with Trash on: unmarked -> Trash -> Bank -> unmarked.
+-- Naowh asks Scrap.Modifier() on every click: in split mode we answer with
+-- the key that is down, so its click handler runs for Alt and for Ctrl, and
+-- remember which one it was for the calls it makes next (same frame).
 local wrapped = false
+local intent, intentAt                     -- "junk" | "bank", GetTime() of the click
+local function Intent()
+    if intent and intentAt == GetTime() then return intent end
+end
+local function Split() return db().splitKeys ~= false end
+
 local function WrapNaowh()
     if wrapped then return true end
     local nf = _G.NaowhForever
     local bank, scrap = nf and nf.BankMarker, nf and nf.ScrapMarker
-    if not (bank and bank.Mark and scrap and scrap.Refusal) then return false end
-    local orig = bank.Mark
+    if not (bank and bank.Mark and bank.Clear and bank.On and scrap and scrap.Refusal
+        and scrap.Mark and scrap.Unscrap and scrap.Modifier) then return false end
+    local origMark, origClear = bank.Mark, bank.Clear
+    local origScrapMark, origModifier = scrap.Modifier and scrap.Mark, scrap.Modifier
+
+    scrap.Modifier = function(...)
+        if Split() then
+            if IsControlKeyDown() and not IsAltKeyDown() then
+                intent, intentAt = "bank", GetTime()
+                return "ctrl"
+            elseif IsAltKeyDown() and not IsControlKeyDown() then
+                intent, intentAt = "junk", GetTime()
+                return "alt"
+            end
+        end
+        intent = nil
+        return origModifier(...)
+    end
+
+    -- Ctrl-click on an unmarked item: Naowh would mark it Junk - Bank instead
+    scrap.Mark = function(id, link, ...)
+        if Intent() == "bank" then
+            local m = Marks()
+            if m and id and m[id] then m[id] = nil; J.Refresh() end
+            if bank.On() then origMark(id, link) end
+            return true
+        end
+        return origScrapMark(id, link, ...)
+    end
+
+    -- Alt-click on a Bank item: unmark the bank, mark it Junk (or Trash)
+    bank.Clear = function(id, link, ...)
+        if Intent() == "junk" then
+            origClear(id, nil)
+            if not origScrapMark(id, link, ...) then
+                local ok, refused = pcall(scrap.Refusal, id)
+                if ok and refused and db().trash then Toggle(id, link) end
+            end
+            return
+        end
+        return origClear(id, link, ...)
+    end
+
     bank.Mark = function(id, link, ...)
         local m = Marks()
+        local want = Intent()
+        if want == "junk" then
+            -- Alt on a Junk item (Naowh steps on to Bank): unmark instead.
+            -- Alt on an item Naowh refused: Trash on / off.
+            if m and id and m[id] then m[id] = nil; J.Refresh(); return end
+            local ok, refused = pcall(scrap.Refusal, id)
+            if ok and refused then
+                if db().trash then Toggle(id, link) end
+                return
+            end
+            scrap.Unscrap(id, link)
+            return
+        elseif want == "bank" then
+            if m and id and m[id] then m[id] = nil; J.Refresh() end
+            return origMark(id, link, ...)
+        end
+        -- cycle mode (Naowh's), with Trash in it
         if id and m and db().enabled and db().trash then
             if m[id] then
                 m[id] = nil
@@ -190,7 +262,7 @@ local function WrapNaowh()
                 if ok and refused then Toggle(id, link); return end
             end
         end
-        return orig(id, link, ...)
+        return origMark(id, link, ...)
     end
     wrapped = true
     return true
@@ -335,10 +407,8 @@ local function Connect()
         ListenToNaowh()
         if not listening then done = false end
     end
-    if d.trash then
-        HookTooltip()
-        if not WrapNaowh() then done = false end
-    end
+    if d.trash then HookTooltip() end
+    if (d.trash or d.splitKeys ~= false) and not WrapNaowh() then done = false end
     if d.autoSort and not HookSort() then done = false end
     return done
 end
@@ -364,5 +434,5 @@ function J.Init()
     -- left over from the earlier volume method
     if ns.db.sortMuteRestore then SetCVar("Sound_SFXVolume", ns.db.sortMuteRestore); ns.db.sortMuteRestore = nil end
     local d = db()
-    if d.enabled or d.trash or d.autoSort or d.muteSortSound then J.Update() end
+    if d.enabled or d.trash or d.autoSort or d.muteSortSound or d.splitKeys ~= false then J.Update() end
 end
