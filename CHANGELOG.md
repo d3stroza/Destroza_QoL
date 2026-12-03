@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.35.1
+- Baganator: Naowh's Bank Marker question ("Deposit marked items?") shows beside Baganator's bank window again - Baganator hides Blizzard's bank, so the panel had nothing to sit beside.
+
 ## v1.35.0
 - Bags & Loot and Gold Icons are one tab now: **Bags & Loot** with the sub-tabs **Loot & Junk** and **Gold Icons**. The search finds options under their sub-tab; the window is 30 px taller so nothing gets tighter.
 

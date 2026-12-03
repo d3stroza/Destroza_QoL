@@ -268,6 +268,42 @@ local function WrapNaowh()
     return true
 end
 
+-------------------------------------------------------------------------------
+-- Naowh's Bank Marker asks "Deposit marked items?" in a panel beside the
+-- bank window - EllesmereUI's or Blizzard's. Baganator hides Blizzard's bank,
+-- so the panel had nothing visible to sit beside: put it beside Baganator's.
+-------------------------------------------------------------------------------
+local bagaBank = {}
+local function BaganatorBankFrame()
+    if not _G.Baganator then return nil end
+    for f in pairs(bagaBank) do if f:IsVisible() then return f end end
+    for k, v in pairs(_G) do
+        if type(k) == "string" and type(v) == "table" and k:find("^Baganator_%a+ViewBankViewFrame")
+            and v.IsVisible then
+            bagaBank[v] = true
+        end
+    end
+    for f in pairs(bagaBank) do if f:IsVisible() then return f end end
+end
+
+local besideWrapped = false
+local function WrapBankPanel()
+    if besideWrapped then return true end
+    local nf = _G.NaowhForever
+    local parts = nf and nf.Shared and nf.Shared.Parts
+    if not (parts and parts.ShowBeside) then return false end
+    local orig = parts.ShowBeside
+    parts.ShowBeside = function(panel, from, ...)
+        if from and not from:IsVisible() then
+            local baga = BaganatorBankFrame()
+            if baga then from = baga end
+        end
+        return orig(panel, from, ...)
+    end
+    besideWrapped = true
+    return true
+end
+
 local tipHooked = false
 local function HookTooltip()
     if tipHooked or not (TooltipDataProcessor and Enum and Enum.TooltipDataType) then return end
@@ -409,6 +445,7 @@ local function Connect()
     end
     if d.trash then HookTooltip() end
     if (d.trash or d.splitKeys ~= false) and not WrapNaowh() then done = false end
+    if _G.Baganator and not WrapBankPanel() then done = false end
     if d.autoSort and not HookSort() then done = false end
     return done
 end
@@ -434,5 +471,5 @@ function J.Init()
     -- left over from the earlier volume method
     if ns.db.sortMuteRestore then SetCVar("Sound_SFXVolume", ns.db.sortMuteRestore); ns.db.sortMuteRestore = nil end
     local d = db()
-    if d.enabled or d.trash or d.autoSort or d.muteSortSound or d.splitKeys ~= false then J.Update() end
+    if d.enabled or d.trash or d.autoSort or d.muteSortSound or d.splitKeys ~= false or _G.Baganator then J.Update() end
 end
