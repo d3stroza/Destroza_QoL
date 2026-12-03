@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.33.0
+- New **Profiles** tab: the account-wide settings profiles of Destroza QoL right in the window (use, Default, new, copy, rename, delete, export, import).
+- Shared Destroza Profiles (v2): the profile panel can sit inside a tab; the stand-alone window with every Destroza addon stays (QoL > Character Setup > Destroza Profiles).
+
 ## v1.32.1
 - Baganator look: the quality border fades with items that don't match the bag search, like Baganator's own border.
 

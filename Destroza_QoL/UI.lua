@@ -1,4 +1,4 @@
--- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot | Gold Icons | Bars & Binds | Character Setup | Notes
+-- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot | Gold Icons | Bars & Binds | Character Setup | Notes | Profiles
 local _, ns = ...
 local W = ns.W
 
@@ -339,7 +339,13 @@ local TABS = {
     { "myslot", "Bars & Binds" },
     { "setup", "Character Setup" },
     { "notes", "Notes" },
+    { "profiles", "Profiles" },
 }
+
+-- Profiles tab: the account-wide settings profiles of this addon
+ns.pageBuilders.profiles = function(page)
+    if _G.DestrozaProfiles and DestrozaProfiles.Embed then DestrozaProfiles.Embed(page, "qol") end
+end
 
 -------------------------------------------------------------------------------
 -- Search: one box over all pages. Typing lists matching options (label and
