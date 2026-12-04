@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.38.4
+- Removed Destroza QoL's own click hook on Baganator bag slots (v1.36.2, v1.38.3): it didn't catch the clicks. Alt/Ctrl-click marking in Baganator works through Naowh's own hook - keep Naowh's "Naowh Forever Junk" icon in one of Baganator's icon corners.
+
 ## v1.38.3
 - Fix: Alt-click marks / unmarks Trash on items Naowh won't call junk (no sell price, quest items ...) also while Naowh's Bank Marker is off - before, Naowh only said "can't be junk".
 - For troubleshooting: `/run Destroza_QoLDB.junk.debug = true` prints every Alt/Ctrl-click on a Baganator bag slot.
