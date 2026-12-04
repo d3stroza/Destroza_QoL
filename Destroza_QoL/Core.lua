@@ -68,6 +68,7 @@ local DEFAULTS = {
     },
     rxpMacroGuard = true,    -- RestedXP: no duplicate RXPTargeting macro after login
     singleBuy = true,        -- Buy buttons for single listings on Naowh's Shopping List
+    ahFavSync = true,        -- AH favorites (stars) shared by all characters of the account
     dpsSwap = { enabled = true }, -- EllesmereUI damage meter: Current in combat, Overall out of it
     bgDeath = { mute = true, classColors = true },    -- EllesmereUI group death sound: silent in battlegrounds
     bgRez = { enabled = false, notify = true, release = false }, -- battlegrounds: accept resurrections and the spirit healer automatically; release on death
@@ -111,7 +112,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         -- account-wide settings profiles (Myslot strings etc. stay account data)
         DestrozaProfiles.Init({
             id = "qol", title = "Destroza QoL", addon = ADDON,
-            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip", "duoLoot" },
+            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "ahFavSync", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip", "duoLoot" },
         }, Destroza_QoLDB)
         -- money settings got an on/off switch: on if a value was set before
         local gold = Destroza_QoLDB.gold
@@ -134,6 +135,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         if ns.Junk then ns.Junk.Init() end
         if ns.BagWorth then ns.BagWorth.Init() end
         if ns.SingleBuy then ns.SingleBuy.Init() end
+        if ns.AHFavorites then ns.AHFavorites.Init() end
         if ns.InitXPReset then ns.InitXPReset() end
         if ns.DPSSwap then ns.DPSSwap.Init() end
         if ns.BGDeathSound then ns.BGDeathSound.Init() end

@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.36.0
+- New: Auction House favorites are shared by all characters of the account. Stars you set or remove are remembered and applied when the Auction House opens; stars a character already had are picked up from search results. Toggle under General → Auction House.
+
 ## v1.35.1
 - Baganator: Naowh's Bank Marker question ("Deposit marked items?") shows beside Baganator's bank window again - Baganator hides Blizzard's bank, so the panel had nothing to sit beside.
 

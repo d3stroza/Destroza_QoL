@@ -104,6 +104,11 @@ local function BuildGeneral(page)
         "Naowh's Buy All only buys items sold by amount. Rows that say \"single listings: buy by hand\" get a "
         .. "button instead: first click finds the cheapest listing, the next click buys it. More than 50 % above "
         .. "Naowh's last scan: shown in red and it asks once more.")
+    L1.Check("Share Auction House favorites across characters", function() return ns.db.ahFavSync ~= false end,
+        function(v) ns.db.ahFavSync = v end,
+        "Blizzard saves the AH stars per character. With this on, every star you set or remove is remembered "
+        .. "for the whole account and set on the character you are on when the Auction House opens. "
+        .. "Stars a character already had are picked up once they show in a search or the Favorites list.")
     L1.Space(10)
     L1.Head("Profession Cooldowns (Naowh)")
     local pcInfo = W.Text(col1, 11, 0.6)
