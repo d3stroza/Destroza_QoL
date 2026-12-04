@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.36.2
+- Fix: Alt-click (Junk/Trash) and Ctrl-click (Bank) marking in Baganator works again even when Naowh's "Naowh Forever Junk" icon is not in any Baganator icon corner. Naowh only hooks the click through that corner icon; Destroza QoL now hooks Baganator's bag slots itself, and a click never toggles twice when both hooks are there.
+
 ## v1.36.1
 - Gold Icons: new Disenchant icon - a solid purple crystal with a dark outline instead of the glowing wand, so it is as easy to spot on bag slots as the Vendor and Auction icons.
 

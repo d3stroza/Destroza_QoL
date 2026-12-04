@@ -187,6 +187,20 @@ local function Intent()
 end
 local function Split() return db().splitKeys ~= false end
 
+-- One click must toggle an item once. Naowh's own click hook (only there while
+-- its "Naowh Forever Junk" icon sits in a Baganator corner) and ours can both
+-- fire for the same click: whoever comes second in that frame does nothing.
+local ownRunning = false              -- our Toggle is running (nested calls ok)
+local ownAt, ownId                    -- our Toggle ran: GetTime(), item
+local naowhAt, naowhId                -- Naowh changed a mark: GetTime(), item
+local function Blocked(id)
+    if ownRunning then return false end
+    local now = GetTime()
+    if ownAt == now and ownId == id then return true end
+    naowhAt, naowhId = now, id
+    return false
+end
+
 local function WrapNaowh()
     if wrapped then return true end
     local nf = _G.NaowhForever
@@ -212,6 +226,7 @@ local function WrapNaowh()
 
     -- Ctrl-click on an unmarked item: Naowh would mark it Junk - Bank instead
     scrap.Mark = function(id, link, ...)
+        if Blocked(id) then return true end
         if Intent() == "bank" then
             local m = Marks()
             if m and id and m[id] then m[id] = nil; J.Refresh() end
@@ -223,6 +238,7 @@ local function WrapNaowh()
 
     -- Alt-click on a Bank item: unmark the bank, mark it Junk (or Trash)
     bank.Clear = function(id, link, ...)
+        if Blocked(id) then return end
         if Intent() == "junk" then
             origClear(id, nil)
             if not origScrapMark(id, link, ...) then
@@ -235,6 +251,7 @@ local function WrapNaowh()
     end
 
     bank.Mark = function(id, link, ...)
+        if Blocked(id) then return true end
         local m = Marks()
         local want = Intent()
         if want == "junk" then
@@ -264,8 +281,77 @@ local function WrapNaowh()
         end
         return origMark(id, link, ...)
     end
+    local origUnscrap = scrap.Unscrap
+    scrap.Unscrap = function(id, ...)
+        if Blocked(id) then return end
+        return origUnscrap(id, ...)
+    end
     wrapped = true
     return true
+end
+
+-------------------------------------------------------------------------------
+-- Marking clicks in Baganator. Naowh hooks a Baganator bag slot's click only
+-- when Baganator paints its corner icon "Naowh Forever Junk" - take that icon
+-- out of the Icon Corners and Alt/Ctrl-click does nothing. So we hook the
+-- slots ourselves and do what Naowh's click does (its Toggle), through the
+-- wrapped functions above. One hook on Baganator's button mixin, set when this
+-- file loads (before Baganator builds any slot); the click does the work.
+-------------------------------------------------------------------------------
+local GetContainerItemID = C_Container and C_Container.GetContainerItemID or GetContainerItemID
+local GetContainerItemLink = C_Container and C_Container.GetContainerItemLink or GetContainerItemLink
+
+local function NaowhToggle(id, bag, slot)
+    local nf = _G.NaowhForever
+    local bank, scrap = nf.BankMarker, nf.ScrapMarker
+    local link = GetContainerItemLink(bag, slot) or ("item:" .. id)
+    if bank.On() then
+        if bank.IsMarked(id) then
+            bank.Clear(id, link)
+        elseif not scrap.On() or scrap.IsScrap(id) then
+            bank.Mark(id, link)
+        elseif not scrap.Mark(id, link, bag, slot) then
+            bank.Mark(id, link)
+        end
+        return
+    end
+    if scrap.IsScrap(id) then scrap.Unscrap(id, link) else scrap.Mark(id, link, bag, slot) end
+end
+
+local function BaganatorSlotClick(button, mouse)
+    if not wrapped or mouse ~= "LeftButton" or IsShiftKeyDown() or GetCursorInfo() then return end
+    local nf = _G.NaowhForever
+    local bank, scrap = nf and nf.BankMarker, nf and nf.ScrapMarker
+    if not (bank and scrap and bank.IsMarked and scrap.IsScrap and scrap.On) then return end
+    if not (scrap.On() or bank.On()) then return end
+    if scrap.Modifier() == "ctrl" then              -- (ours in split mode: the key that is down)
+        if not IsControlKeyDown() or IsAltKeyDown() then return end
+    elseif not IsAltKeyDown() or IsControlKeyDown() then
+        return
+    end
+    local bag, slot = button.GetBagID and button:GetBagID(), button:GetID()
+    local id = bag and slot and GetContainerItemID(bag, slot)
+    if not id then return end
+    local now = GetTime()
+    if naowhAt == now and naowhId == id then return end   -- Naowh's hook did it already
+    ownRunning = true
+    local ok, err = pcall(NaowhToggle, id, bag, slot)
+    ownRunning = false
+    ownAt, ownId = now, id
+    if not ok then geterrorhandler()(err) end
+end
+
+local slotHooked = setmetatable({}, { __mode = "k" })
+local function HookSlot(button)
+    if slotHooked[button] or InCombatLockdown() then return end
+    slotHooked[button] = true
+    button:HookScript("OnClick", BaganatorSlotClick)
+end
+for _, name in ipairs({ "BaganatorRetailLiveContainerItemButtonMixin", "BaganatorClassicLiveContainerItemButtonMixin" }) do
+    local mixin = _G[name]
+    if type(mixin) == "table" and type(mixin.SetItemDetails) == "function" then
+        hooksecurefunc(mixin, "SetItemDetails", HookSlot)
+    end
 end
 
 -------------------------------------------------------------------------------
