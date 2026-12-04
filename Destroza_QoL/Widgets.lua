@@ -966,7 +966,11 @@ function W.ScrollPage(page)
     local content = CreateFrame("Frame", nil, sf)
     content:SetSize(1, 1)
     sf:SetScrollChild(content)
-    sf:SetScript("OnSizeChanged", function(self, w) content:SetWidth(w) end)
+    -- the content is as wide as the view (it can't anchor to a scroll frame)
+    local function Fit() local w = sf:GetWidth(); if w and w > 1 then content:SetWidth(w) end end
+    sf:SetScript("OnSizeChanged", Fit)
+    page:HookScript("OnShow", Fit)
+    page.FitContent = Fit
     local track = page:CreateTexture(nil, "OVERLAY")
     track:SetColorTexture(1, 1, 1, 0.05)
     track:SetPoint("TOPRIGHT", -2, -8)

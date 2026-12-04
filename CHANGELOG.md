@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.38.1
+- Scrolling pages: the content always takes the full width of the page, also on the first show.
+
 ## v1.38.0
 - Options window: sub-options are hidden while the option they belong to is off (instead of greyed out), and everything below closes up. Options that can't work for another reason (an addon missing ...) stay greyed out with the reason in their tooltip.
 - The search still finds hidden sub-options: clicking one shows it (greyed) and flashes the option to switch on first.

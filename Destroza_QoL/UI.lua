@@ -72,6 +72,7 @@ local function Columns(page)
 
     local L1, L2 = Layout(col1), Layout(col2)
     function page:Relayout()
+        page.FitContent()
         local h = math.max(L1.F:Relayout(), L2.F:Relayout(), (page.ViewHeight() or 0) - 16)
         col1:SetHeight(h); col2:SetHeight(h)
         content:SetHeight(h + 16)
@@ -412,6 +413,7 @@ local function BuildBagsAndGold(page)
         if sec.Relayout then hooksecurefunc(sec, "Relayout", UpdateHeight) end
     end
     function page:Refresh()
+        body.FitContent()
         for _, sec in ipairs(parts) do
             if sec.Refresh then sec:Refresh() elseif sec.Relayout then sec:Relayout() end
         end
