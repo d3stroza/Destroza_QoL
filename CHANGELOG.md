@@ -1,5 +1,12 @@
 # Patch notes – Destroza QoL
 
+## v1.38.0
+- Options window: sub-options are hidden while the option they belong to is off (instead of greyed out), and everything below closes up. Options that can't work for another reason (an addon missing ...) stay greyed out with the reason in their tooltip.
+- The search still finds hidden sub-options: clicking one shows it (greyed) and flashes the option to switch on first.
+- Bags & Loot is one scrolling page now (Loot & Junk, then Gold Icons) instead of two sub-tabs; a small bar on top jumps to each part. General and Auto scroll too when they get long.
+- Bars & Binds: the Clear before import choices hide while it is off; the search opens a folded group to show what it found.
+- Gold Icons preview: hovering a tooltip option shows a sample tooltip beside the window (an item from your bags, or a recipe for Craft costs) with the line it changes blinking; hovering a bag slot option shows three sample slots with the icons as they would look.
+
 ## v1.37.0
 - New: **Craft costs** on tooltips (Bags & Loot > Gold Icons > Tooltip extras, on by default). On a recipe item it shows what it crafts and what that sells for (best of Auction, Vendor, Disenchant), the materials and the profit or loss per craft - for any recipe, also on characters without the profession. On a crafted item it shows "Made by" with the profession and the same lines. Prices come from Naowh's scan; it works without Gold Icons and without Naowh's own tooltip lines.
 - New: **Shift swaps stack and per-item value** on the Gold Icons value line (on by default), like Naowh's "Shift Swaps Stack Prices".

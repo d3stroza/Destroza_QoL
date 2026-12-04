@@ -392,38 +392,59 @@ local function ValueText(mode, total, each, count, method)
     return Money(total)
 end
 
-local function OnTooltip(tooltip)
+-- Adds the Gold Icons line(s) to a tooltip. Returns which lines it touched
+-- ({ value = n, age = n }) for the preview. `force`: even with Gold Icons off.
+local function AddGoldLines(tooltip, link, count, isBound, force)
     local d = db()
-    if not (d.enabled and d.tooltipMode ~= "off") then return end
-    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
-    local _, link = tooltip:GetItem()
-    if not link then return end
-    local count = StackCount(tooltip)
-    local method, value, each, at = G.Evaluate(link, count, IsSoulbound(tooltip))
+    if d.tooltipMode == "off" then return end
+    local method, value, each, at
+    if force and not d.enabled then
+        d.enabled = true
+        method, value, each, at = G.Evaluate(link, count, isBound)
+        d.enabled = false
+    else
+        method, value, each, at = G.Evaluate(link, count, isBound)
+    end
     if not method then return end
     local name = tooltip:GetName()
+    local touched = {}
     local icon = IconString(method, d.tooltipSize)
     local mode = d.tooltipMode
     if mode == "topleft" then
         local fs = _G[name .. "TextLeft1"]
         local t = fs and fs:GetText()
         if t and not t:find(icon, 1, true) then fs:SetText(icon .. " " .. t) end
+        touched.value = 1
     elseif mode == "topright" then
         local fs = _G[name .. "TextRight1"]
         if fs and not (fs:IsShown() and fs:GetText() and fs:GetText() ~= "") then fs:SetText(icon); fs:Show() end
+        touched.value = 1
     elseif d.tooltipSpacer then
         tooltip:AddLine(" ")
     end
     if mode == "bottomline" then
         tooltip:AddLine(icon .. " " .. G.INFO[method].label .. "  |cffffffff"
             .. ValueText(StackMode(d), value, each, count, method) .. "|r", 1, 0.82, 0)
+        touched.value = tooltip:NumLines()
     elseif mode == "bottomright" then
         tooltip:AddDoubleLine(" ", icon)
+        touched.value = tooltip:NumLines()
     end
     if d.tooltipAge and at then
         tooltip:AddDoubleLine(" ", "Last scan " .. Age(at) .. " ago", 1, 1, 1, 0.5, 0.5, 0.5)
+        touched.age = tooltip:NumLines()
     end
     tooltip:Show()
+    return touched
+end
+
+local function OnTooltip(tooltip)
+    local d = db()
+    if not (d.enabled and d.tooltipMode ~= "off") then return end
+    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+    local _, link = tooltip:GetItem()
+    if not link then return end
+    AddGoldLines(tooltip, link, StackCount(tooltip), IsSoulbound(tooltip))
 end
 
 -------------------------------------------------------------------------------
@@ -592,27 +613,269 @@ local function CraftLines(tooltip, quote, head, headRight)
     end
 end
 
-local function OnCraftTooltip(tooltip, data)
-    if not db().craftCosts then return end
-    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
-    local id = data and data.id
-    if not id or (issecretvalue and issecretvalue(id)) then return end
+-- Adds the craft lines for item `id`; returns the first and last line it added.
+local function AddCraftLines(tooltip, id)
     local crafts = MarketCrafts()
     if not (crafts and crafts.Teaches) then return end
+    local first = tooltip:NumLines() + 1
     local ok, quote = pcall(crafts.Teaches, id)
     if ok and quote then
         local name = quote.output and C_Item.GetItemNameByID(quote.output) or "?"
         if (quote.made or 1) > 1 then name = name .. " x" .. quote.made end
         CraftLines(tooltip, quote, "Crafts", name)
         tooltip:Show()
-        return
+        return first, tooltip:NumLines()
     end
     ok, quote = pcall(crafts.Cost, id)
     if ok and quote then
         local made = (quote.made or 1) > 1 and (" (makes " .. quote.made .. ")") or ""
         CraftLines(tooltip, quote, "Made by", (quote.skill and C_Spell.GetSpellName(quote.skill) or "") .. made)
         tooltip:Show()
+        return first, tooltip:NumLines()
     end
+end
+
+local function OnCraftTooltip(tooltip, data)
+    if not db().craftCosts then return end
+    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+    local id = data and data.id
+    if not id or (issecretvalue and issecretvalue(id)) then return end
+    AddCraftLines(tooltip, id)
+end
+
+-------------------------------------------------------------------------------
+-- Preview for the options page: hovering an option shows a sample tooltip or
+-- sample bag slots next to the window; the part the option changes blinks.
+-- Built the first time it is needed; a short ticker only while it shows.
+-------------------------------------------------------------------------------
+local pv = {}            -- tip, slots, ticker, what, blink = { font strings / textures }
+local SAMPLE_CLOTH = 2589            -- Linen Cloth: fallback when the bags have nothing priced
+
+local function PreviewAnchor(f)
+    local win = ns.frame
+    f:ClearAllPoints()
+    if not win then f:SetPoint("CENTER"); return end
+    local right = win:GetRight() or 0
+    local screen = UIParent:GetRight() or 0
+    if screen - right > (f:GetWidth() or 260) + 12 then
+        f:SetPoint("TOPLEFT", win, "TOPRIGHT", 8, -40)
+    else
+        f:SetPoint("TOPRIGHT", win, "TOPLEFT", -8, -40)
+    end
+end
+
+-- A bag item the Gold Icons have something to say about (else Linen Cloth x20)
+local function SampleBagItem()
+    local d = db()
+    local was = d.enabled
+    d.enabled = true
+    local GetInfo = C_Container and C_Container.GetContainerItemInfo
+    for bag = 0, 4 do
+        for slot = 1, (C_Container and C_Container.GetContainerNumSlots(bag) or 0) do
+            local info = GetInfo and GetInfo(bag, slot)
+            local link = info and info.hyperlink
+            if link and (info.stackCount or 1) > 1 and G.Evaluate(link, info.stackCount, info.isBound) then
+                d.enabled = was
+                return link, info.stackCount, info.isBound
+            end
+        end
+    end
+    -- no priced stack: any priced item
+    for bag = 0, 4 do
+        for slot = 1, (C_Container and C_Container.GetContainerNumSlots(bag) or 0) do
+            local info = GetInfo and GetInfo(bag, slot)
+            local link = info and info.hyperlink
+            if link and G.Evaluate(link, info.stackCount or 1, info.isBound) then
+                d.enabled = was
+                return link, info.stackCount or 1, info.isBound
+            end
+        end
+    end
+    d.enabled = was
+    return select(2, GetItemInfo(SAMPLE_CLOTH)) or ("item:" .. SAMPLE_CLOTH), 20, false
+end
+
+-- A recipe item Naowh can price (a recipe in the bags first)
+local sampleRecipe
+local function SampleRecipe()
+    local crafts = MarketCrafts()
+    if not crafts then return nil end
+    local GetInfo = C_Container and C_Container.GetContainerItemInfo
+    for bag = 0, 4 do
+        for slot = 1, (C_Container and C_Container.GetContainerNumSlots(bag) or 0) do
+            local info = GetInfo and GetInfo(bag, slot)
+            if info and info.itemID then
+                local ok, q = pcall(crafts.Teaches, info.itemID)
+                if ok and q then return info.itemID end
+            end
+        end
+    end
+    if sampleRecipe then return sampleRecipe end
+    local recipes = _G.NaowhForever and _G.NaowhForever.RecipeData
+    for _, data in pairs(recipes or {}) do
+        for _, r in ipairs(data.recipes or {}) do
+            if r.recipe then
+                local ok, q = pcall(crafts.Teaches, r.recipe)
+                if ok and q and q.cost then sampleRecipe = r.recipe; return sampleRecipe end
+            end
+        end
+    end
+end
+
+local function StopBlink()
+    if pv.ticker then pv.ticker:Cancel(); pv.ticker = nil end
+    for _, r in ipairs(pv.blink or {}) do r:SetAlpha(1) end
+    pv.blink = {}
+end
+
+local function Blink(regions)
+    StopBlink()
+    pv.blink = regions
+    if #regions == 0 then return end
+    local on = false
+    pv.ticker = C_Timer.NewTicker(0.45, function()
+        on = not on
+        for _, r in ipairs(pv.blink) do r:SetAlpha(on and 0.2 or 1) end
+    end)
+end
+
+local function TipLines(tip, from, to)
+    local out, name = {}, tip:GetName()
+    for i = from, to do
+        for _, side in ipairs({ "TextLeft", "TextRight" }) do
+            local fs = _G[name .. side .. i]
+            if fs then out[#out + 1] = fs end
+        end
+    end
+    return out
+end
+
+local function ShowTip(what)
+    if not pv.tip then
+        pv.tip = CreateFrame("GameTooltip", "DestrozaQoLPreviewTip", UIParent, "GameTooltipTemplate")
+        pv.tip:SetFrameStrata("TOOLTIP")
+    end
+    local tip = pv.tip
+    tip:SetOwner(ns.frame or UIParent, "ANCHOR_NONE")
+    local blink = {}
+    if what == "craft" then
+        local id = SampleRecipe()
+        if not id then
+            tip:AddLine("Preview: no recipe Naowh can price yet", 1, 1, 1)
+            tip:AddLine("Scan the Auction House with Naowh first.", 0.7, 0.7, 0.7, true)
+        else
+            tip:SetItemByID(id)
+            if not db().craftCosts then
+                tip:AddLine(" ")
+                tip:AddLine("(Craft costs are off)", 0.6, 0.6, 0.6)
+            else
+                local a, b = AddCraftLines(tip, id)
+                if a then blink = TipLines(tip, a, b) end
+            end
+        end
+    else
+        local link, count, bound = SampleBagItem()
+        tip:SetHyperlink(link)
+        if count > 1 then tip:AddLine(("Preview: a stack of %d"):format(count), 0.6, 0.6, 0.6) end
+        local touched = AddGoldLines(tip, link, count, bound, true)
+        if not touched then
+            tip:AddLine(" ")
+            tip:AddLine(db().tooltipMode == "off" and "(No Gold Icons line: \"Show in tooltip\" is Off)"
+                or "(No line for this item with the current settings)", 0.6, 0.6, 0.6, true)
+        else
+            local n = (what == "age") and touched.age or touched.value
+            if n then blink = TipLines(tip, n, n) end
+        end
+    end
+    tip:Show()
+    PreviewAnchor(tip)
+    Blink(blink)
+end
+
+-- Three sample bag slots, one per way to sell, with the icon as it would show
+local SLOT_ICONS = { vendor = 133784, auction = 132889, disenchant = 135240 }   -- coin, linen, a green
+local function ShowSlots()
+    local d = db()
+    if not pv.slots then
+        local f = CreateFrame("Frame", nil, UIParent)
+        f:SetFrameStrata("TOOLTIP")
+        f:SetSize(3 * 46 + 24, 96)
+        f.bg = f:CreateTexture(nil, "BACKGROUND")
+        f.bg:SetAllPoints()
+        f.bg:SetColorTexture(0.05, 0.05, 0.05, 0.95)
+        f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        f.title:SetPoint("TOPLEFT", 10, -8)
+        f.title:SetText("Preview: bag slots")
+        f.note = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        f.note:SetPoint("BOTTOMLEFT", 10, 7)
+        f.note:SetPoint("RIGHT", -10, 0)
+        f.note:SetJustifyH("LEFT")
+        f.slots = {}
+        for i, m in ipairs(G.METHODS) do
+            local b = CreateFrame("Frame", nil, f)
+            b:SetSize(37, 37)
+            b:SetPoint("TOPLEFT", 12 + (i - 1) * 46, -26)
+            b.item = b:CreateTexture(nil, "ARTWORK")
+            b.item:SetAllPoints()
+            b.item:SetTexture(SLOT_ICONS[m])
+            b.item:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            b.icon = b:CreateTexture(nil, "OVERLAY", nil, 7)
+            f.slots[m] = b
+        end
+        pv.slots = f
+    end
+    local f = pv.slots
+    local blink = {}
+    for _, m in ipairs(G.METHODS) do
+        local b = f.slots[m]
+        local show = d.showOnSlots and d.show[m] and not (d.slotsOnlyDisenchant and m ~= "disenchant")
+        if show then
+            b.icon:SetTexture(G.INFO[m].icon)
+            ApplyLook(b, b.icon)
+            b.icon:Show()
+            blink[#blink + 1] = b.icon
+        else
+            b.icon:Hide()
+        end
+    end
+    local notes = {}
+    if not d.showOnSlots then notes[#notes + 1] = "Icons on bag slots are off" end
+    if _G.Baganator and _G.Baganator.API then notes[#notes + 1] = "Baganator picks the corner" end
+    if d.slotsEnchanterOnly and not IsEnchanter() then notes[#notes + 1] = "not on this character (no Enchanting)" end
+    f.note:SetText(table.concat(notes, " - "))
+    f:Show()
+    PreviewAnchor(f)
+    Blink(blink)
+end
+
+function G.ShowPreview(what)
+    if pv.hideTimer then pv.hideTimer:Cancel(); pv.hideTimer = nil end
+    pv.what = what
+    if what == "slot" then
+        if pv.tip then pv.tip:Hide() end
+        ShowSlots()
+    else
+        if pv.slots then pv.slots:Hide() end
+        ShowTip(what)
+    end
+end
+
+function G.HidePreview(soon)
+    if soon then
+        -- leaving one part of a widget for another: wait a moment
+        if pv.hideTimer then pv.hideTimer:Cancel() end
+        pv.hideTimer = C_Timer.NewTimer(0.15, function() pv.hideTimer = nil; G.HidePreview() end)
+        return
+    end
+    StopBlink()
+    pv.what = nil
+    if pv.tip then pv.tip:Hide() end
+    if pv.slots then pv.slots:Hide() end
+end
+
+-- After an option changed: draw the preview again with the new setting
+function G.RefreshPreview()
+    if pv.what then G.ShowPreview(pv.what) end
 end
 
 local craftHooked = false

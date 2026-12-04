@@ -5,73 +5,83 @@ local W = ns.W
 local GREEN, RED = "|cff40ff40", "|cffff5050"
 local function YesNo(ok, yes, no) return ok and (GREEN .. yes .. "|r") or (RED .. no .. "|r") end
 
+-- Builds into `page` (a section of the scrolling Bags & Loot page). The two
+-- panels are Flows; page:Relayout() places the rows and returns the height.
 function ns.pageBuilders.bags(page)
     local widgets = {}
+    local panels = {}
 
     local function Panel(left)
         local p = CreateFrame("Frame", nil, page)
-        if left then
-            p:SetPoint("TOPLEFT", 8, -8)
-            p:SetPoint("BOTTOMLEFT", 8, 8)
-        else
-            p:SetPoint("TOPRIGHT", -8, -8)
-            p:SetPoint("BOTTOMRIGHT", -8, 8)
-        end
+        if left then p:SetPoint("TOPLEFT", 8, 0) else p:SetPoint("TOPRIGHT", -8, 0) end
         p:SetWidth(458)
         W.Skin(p, 0.25, 0.06, 0, 0, 0)
-        local y = -10
-        local L = {}
-        function L.Head(text)
-            y = y - 6
-            local s = W.Section(p, text)
-            s:SetPoint("TOPLEFT", 14, y)
-            y = y - 20
-        end
-        function L.Text(text, alpha, h)
+        local F = W.Flow(p, { pad = 14, top = -10 })
+        panels[#panels + 1] = { p = p, F = F }
+        local L = { F = F }
+        function L.Head(text) F:Head(text, 6) end
+        function L.Text(text, alpha, h, indent, o)
             local t = W.Text(p, 11, alpha or W.DIM_A)
-            t:SetPoint("TOPLEFT", 14, y)
-            t:SetPoint("RIGHT", -14, 0)
             t:SetWordWrap(true)
             t:SetJustifyV("TOP")
             t:SetText(text)
-            y = y - (h or 30)
+            F:Add(t, h or 30, indent, o)
             return t
         end
         function L.Check(label, get, set, tip, indent)
             local c = W.Check(p, label, get, function(v) set(v); page:Refresh() end, tip)
-            c:SetPoint("TOPLEFT", 14 + (indent or 0), y)
-            c:SetPoint("RIGHT", -14, 0)
-            y = y - 22
+            F:Add(c, 22, indent, { sub = (indent or 0) > 0 })
             widgets[#widgets + 1] = c
             return c
         end
-        function L.Slider(label, minV, maxV, step, get, set, fmt, tip)
-            y = y - 2
+        function L.Slider(label, minV, maxV, step, get, set, fmt, tip, indent)
             local s = W.Slider(p, label, minV, maxV, step, get, set, fmt, tip)
-            s:SetPoint("TOPLEFT", 30, y)
-            s:SetPoint("RIGHT", -14, 0)
-            y = y - 40
+            F:Space(2)
+            F:Add(s, 40, indent or 16, { sub = true })
             widgets[#widgets + 1] = s
             return s
         end
-        function L.Button(label, w, onClick, tip)
+        function L.Button(label, w, onClick, tip, indent, o)
             local b = W.Button(p, label, w, 22, onClick, tip)
-            b:SetPoint("TOPLEFT", 30, y)
-            y = y - 28
+            o = o or {}
+            o.stretch = false
+            F:Add(b, 28, indent or 16, o)
             return b
         end
-        function L.Drop(label, x, w, items, get, set)
-            local t = W.Text(p, 11, 0.9)
-            t:SetPoint("TOPLEFT", x, y - 4)
-            t:SetText(label)
-            local d = W.Dropdown(p, w, items, get, function(v) set(v); page:Refresh() end)
-            d:SetPoint("TOPLEFT", x + t:GetStringWidth() + 8, y)
-            widgets[#widgets + 1] = d
-            return d, t
+        -- one row with up to two dropdowns: { label, width, items, get, set }
+        function L.DropRow(a, b2)
+            local h = CreateFrame("Frame", nil, p)
+            h:SetHeight(22)
+            local x, out = 0, {}
+            for _, d in ipairs({ a, b2 }) do
+                if d then
+                    if d[1] ~= "" then
+                        local t = W.Text(h, 11, 0.9)
+                        t:SetPoint("TOPLEFT", x, -4)
+                        t:SetText(d[1])
+                        x = x + t:GetStringWidth() + 8
+                    end
+                    local dd = W.Dropdown(h, d[2], d[3], d[4], function(v) d[5](v); page:Refresh() end)
+                    dd:SetPoint("TOPLEFT", x, 0)
+                    x = x + d[2] + 12
+                    widgets[#widgets + 1] = dd
+                    out[#out + 1] = dd
+                end
+            end
+            F:Add(h, 28, 16)
+            return out[1], out[2]
         end
-        function L.Space(h) y = y - h end
-        function L.Y() return y end
+        function L.Space(h) F:Space(h) end
         return L, p
+    end
+
+    function page:Relayout()
+        local h = 0
+        for _, x in ipairs(panels) do h = math.max(h, x.F:Relayout()) end
+        if page.minHeight then h = math.max(h, page.minHeight()) end
+        for _, x in ipairs(panels) do x.p:SetHeight(h) end
+        page:SetHeight(h)
+        return h
     end
 
     -------------------------------------------------------------------------
@@ -83,18 +93,21 @@ function ns.pageBuilders.bags(page)
     A.Head("Fast Loot")
     A.Text("With Auto Loot on, everything is picked up at once and the loot window stays hidden. "
         .. "It only appears when something is left: full bags, a locked item or a group roll.", W.DIM_A, 44)
+    local lootOn = function() return ns.db.loot.enabled end
+    local LOOTOFF = "Inactive: Loot instantly is off."
     local g, s = lt("enabled")
     A.Check("Loot instantly", g, s)
     A.Slider("Pause between items", 0, 200, 1, function() return ns.db.loot.interval end,
         function(v) ns.db.loot.interval = v end,
         function(v) return v == 0 and "none - all at once" or (v .. " ms") end,
         "0 = everything in the same moment (fastest). If items are sometimes left in the loot window, "
-        .. "set it a bit higher. SpeedyAutoLoot uses 33 ms.")
+        .. "set it a bit higher. SpeedyAutoLoot uses 33 ms."):SetActiveWhen(lootOn, LOOTOFF)
     g, s = lt("alwaysAutoLoot")
     A.Check("Turn on Auto Loot on every character", g, s,
         "Switches on the game's Auto Loot setting at login, so new characters loot automatically too.", 16)
-    g, s = lt("fishingSound"); A.Check("Reel-in sound when fishing", g, s, nil, 16)
-    g, s = lt("fullSound"); A.Check("Sound when the bags are full", g, s, nil, 16)
+        :SetActiveWhen(lootOn, LOOTOFF)
+    g, s = lt("fishingSound"); A.Check("Reel-in sound when fishing", g, s, nil, 16):SetActiveWhen(lootOn, LOOTOFF)
+    g, s = lt("fullSound"); A.Check("Sound when the bags are full", g, s, nil, 16):SetActiveWhen(lootOn, LOOTOFF)
     A.Space(4)
     local lootWarn = A.Text("", 1, 30)
 
@@ -103,32 +116,37 @@ function ns.pageBuilders.bags(page)
     A.Head("Bag Worth")
     A.Text("A card on top of your bags: what they would fetch and the most valuable items. "
         .. "Turn off Naowh's own Bag Worth, or you see two.", W.DIM_A, 44)
+    local bwOn = function() return ns.db.bagworth.enabled end
+    local BWOFF = "Inactive: Bag Worth is off."
     g, s = bw("enabled")
     A.Check("Show Bag Worth on my bags", g, s)
     g, s = bw("slotNumbers")
     A.Check("Rank numbers on the items in the bags", g, s,
         "A small square with the item's rank (1, 2, 3 ...) on its bag slot. Baganator: the corner is picked in its settings > Icons (\"Destroza Bag Worth rank\").", 16)
+        :SetActiveWhen(bwOn, BWOFF)
     g, s = bw("offInRaid")
     A.Check("Off in raids", g, s, "Inside a raid instance there is no card and no numbers, and nothing is worked out.", 16)
+        :SetActiveWhen(bwOn, BWOFF)
     A.Slider("Items listed", 0, 10, 1, function() return ns.db.bagworth.top end,
         function(v) ns.db.bagworth.top = v; ns.BagWorth.Refresh() end,
         function(v) return tostring(v) end, "How many of the most valuable items the card lists (and numbers). 0: only the total.")
+        :SetActiveWhen(bwOn, BWOFF)
 
     -- Baganator look: font of the slot texts, quality border thickness
     local BL = ns.BaganatorLook
     local function Names(list) local t = {} for i, e in ipairs(list) do t[i] = e[1] end return t end
     local function Apply() if BL then BL.Apply() end end
     A.Head("Baganator look")
-    local fontDD = A.Drop("Font", 30, 150, function() return BL and Names(BL.FONTS) or {} end,
-        function() return ns.db.baga.font end, function(v) ns.db.baga.font = v; Apply() end)
-    local outDD = A.Drop("", 250, 130, function() return BL and Names(BL.OUTLINES) or {} end,
-        function() return ns.db.baga.outline end, function(v) ns.db.baga.outline = v; Apply() end)
-    A.Space(28)
+    local fontDD, outDD = A.DropRow(
+        { "Font", 150, function() return BL and Names(BL.FONTS) or {} end,
+            function() return ns.db.baga.font end, function(v) ns.db.baga.font = v; Apply() end },
+        { "", 130, function() return BL and Names(BL.OUTLINES) or {} end,
+            function() return ns.db.baga.outline end, function(v) ns.db.baga.outline = v; Apply() end })
     A.Slider("Quality border", 0, 4, 1, function() return ns.db.baga.border end,
         function(v) ns.db.baga.border = v; Apply() end,
         function(v) return v == 0 and "skin default" or (v .. " px") end,
         "Thickness of the coloured item quality border on Baganator's slots, in screen pixels. 0: as the skin draws it.")
-    local bagaNote = A.Text("", 0.8, 18)
+    local bagaNote = A.Text("", 0.8, 18, 16)
 
     -------------------------------------------------------------------------
     -- Right: Junk
@@ -151,16 +169,18 @@ function ns.pageBuilders.bags(page)
     g, s = jk("includeRules")
     B.Check("Also Naowh's \"Junk by rule\"", g, s,
         "Items Naowh calls junk through its rules (Can't wear, Outlevelled), not only items you marked yourself.", 16)
+        :SetActiveWhen(function() return ns.db.junk.enabled end, "Inactive: Naowh junk into the Junk category is off.")
     B.Space(6)
     g, s = jk("trash")
     B.Check("Trash: middle-click an item in the bags", g, s,
         "For items Naowh won't call junk (no sell price, quest items, keys ...). Trash also goes into the Junk "
         .. "category, only for this character. Nothing is sold or deleted. Middle-click again to unmark.")
-    local trashLine = B.Text("", 0.8, 24)
+    local trashOn = function() return ns.db.junk.trash end
+    local trashLine = B.Text("", 0.8, 24, 16, { when = trashOn })
     local clear = B.Button("Clear Trash", 120, function()
         W.Dialog({ title = "Clear Trash", text = "Remove every Trash mark on this character?", ok = "Clear",
             onOk = function() ns.Junk.ClearTrash() end })
-    end)
+    end, nil, 16, { when = function() return trashOn() and ns.Junk.TrashCount() > 0 end })
 
     B.Head("Sorting")
     g, s = jk("autoSort")
@@ -184,7 +204,6 @@ function ns.pageBuilders.bags(page)
         local n = ns.Junk.TrashCount()
         trashLine:SetText(n == 0 and "No Trash marks on this character."
             or ("%d item%s marked as Trash on this character."):format(n, n == 1 and "" or "s"))
-        clear:SetShown(n > 0)
         local J = ns.Junk
         status:SetText(table.concat({
             "EllesmereUI Bags: " .. YesNo(J.EUIAvailable(), "found", "not found"),
@@ -193,5 +212,6 @@ function ns.pageBuilders.bags(page)
             "Naowh Forever: " .. YesNo(J.NaowhAvailable(), "found", "not found"),
             "Naowh Junk Marker: " .. YesNo(J.NaowhMarkerOn(), "on", "off"),
         }, "\n"))
+        page:Relayout()
     end
 end

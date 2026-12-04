@@ -214,14 +214,25 @@ function ns.pageBuilders.myslot(page)
     local items = {}          -- { w = widget, h = height, indent = px, group = key or nil, x = extra }
     local open = ns.db.bbOpen or {}
     ns.db.bbOpen = open
+    local Toggle
     local function Add(w, h, indent, group)
-        items[#items + 1] = { w = w, h = h, indent = indent or 0, group = group }
+        local it = { w = w, h = h, indent = indent or 0, group = group }
+        items[#items + 1] = it
+        -- search: open the folded group the option is in, then show it
+        w.revealFn = function()
+            if it.group and not open[it.group] then Toggle(it.group) end
+            if it.forced == nil and it.w.activeFn and not it.w.activeFn() then it.forced = true end
+        end
         return w
     end
     local function Reflow()
         local y = -10
         for _, it in ipairs(items) do
             local show = not it.group or open[it.group]
+            -- sub-options (indented, depending on the option above) close up while it is off
+            if show and (it.indent or 0) > 0 and it.w.activeFn and not it.w.activeFn() and not it.forced then
+                show = false
+            end
             it.w:SetShown(show)
             if show then
                 it.w:ClearAllPoints()
@@ -243,7 +254,7 @@ function ns.pageBuilders.myslot(page)
         widgets[#widgets + 1] = c
         return c
     end
-    local function Toggle(group)
+    function Toggle(group)
         local was = open[group]
         for k in pairs(open) do open[k] = nil end
         open[group] = not was or nil
@@ -330,7 +341,7 @@ function ns.pageBuilders.myslot(page)
     AdvHead("Import")
     Check("Force import (ignore bad checksum)", function() return S().force end, function(v) S().force = v end,
         "Imports a string even when its checksum doesn't match (e.g. a few letters went missing while copying).", 0, "adv")
-    Check("Clear before import", function() return S().allowClear end, function(v) S().allowClear = v; page:Refresh() end,
+    Check("Clear before import", function() return S().allowClear end, function(v) S().allowClear = v; Reflow(); page:Refresh() end,
         "Empties the ticked parts first, so nothing of the old setup is left over. A backup is made before.", 0, "adv")
     local clr = {}
     clr[1] = Check("Action bars", function() return S().clearBars end, function(v) S().clearBars = v end, nil, 18, "adv")

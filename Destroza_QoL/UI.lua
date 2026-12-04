@@ -1,4 +1,4 @@
--- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot (Loot & Junk, Gold Icons) | Bars & Binds | Character Setup | Notes | Profiles
+-- Destroza QoL - main window (EllesmereUI look): General | Auto | Bags & Loot (one scrolling page: Loot & Junk, Gold Icons) | Bars & Binds | Character Setup | Notes | Profiles
 local _, ns = ...
 local W = ns.W
 
@@ -20,7 +20,7 @@ end
 
 local searchBox, results
 local function ShowPage()
-    if ns.db.page == "gold" then ns.db.page, ns.db.bagsSub = "bags", "gold" end   -- Gold Icons is a sub-tab now
+    if ns.db.page == "gold" then ns.db.page = "bags" end   -- Gold Icons is part of Bags & Loot now
     for key, p in pairs(pages) do
         local on = ns.db.page == key
         p:SetShown(on)
@@ -31,50 +31,53 @@ end
 ns.ShowPage = ShowPage
 
 -------------------------------------------------------------------------------
--- Shared two-column layout for the General and Auto pages
+-- Shared two-column layout for the General and Auto pages: the page scrolls,
+-- each column is a Flow (sub-options close up while their option is off).
 -------------------------------------------------------------------------------
 local function Columns(page)
     local checks = {}
-    local col1 = CreateFrame("Frame", nil, page)
+    local content = W.ScrollPage(page)
+    local col1 = CreateFrame("Frame", nil, content)
     col1:SetPoint("TOPLEFT", 8, -8)
-    col1:SetPoint("BOTTOMLEFT", 8, 8)
     col1:SetWidth(452)
     W.Skin(col1, 0.25, 0.06, 0, 0, 0)
-    local col2 = CreateFrame("Frame", nil, page)
+    local col2 = CreateFrame("Frame", nil, content)
     col2:SetPoint("TOPLEFT", col1, "TOPRIGHT", 8, 0)
-    col2:SetPoint("BOTTOMRIGHT", -8, 8)
+    col2:SetPoint("RIGHT", content, "RIGHT", -8, 0)
     W.Skin(col2, 0.25, 0.06, 0, 0, 0)
+    local flows = {}
 
     local function Layout(parent)
-        local y = -10
-        local L = {}
-        function L.Head(text)
-            y = y - 6
-            local s = W.Section(parent, text)
-            s:SetPoint("TOPLEFT", 12, y)
-            y = y - 18
-        end
-        function L.Check(label, get, set, tip, indent)
+        local F = W.Flow(parent, { pad = 12, top = -10 })
+        flows[#flows + 1] = F
+        local L = { F = F }
+        function L.Head(text) F:Head(text, 6) end
+        function L.Check(label, get, set, tip, indent, opts)
             local c = W.Check(parent, label, get, function(v) set(v); page:Refresh() end, tip)
-            c:SetPoint("TOPLEFT", 12 + (indent or 0), y)
-            c:SetPoint("RIGHT", -12, 0)
-            y = y - 21
+            F:Add(c, 21, indent, { sub = (indent or 0) > 0, when = opts and opts.when })
             checks[#checks + 1] = c
             return c
         end
         function L.LockCheck(label, get, set, tip, indent)
             local c = W.LockCheck(parent, label, get, function(v) set(v); page:Refresh() end, tip)
-            c:SetPoint("TOPLEFT", 12 + (indent or 0), y)
-            c:SetPoint("RIGHT", -12, 0)
-            y = y - 21
+            F:Add(c, 21, indent, { sub = (indent or 0) > 0 })
             checks[#checks + 1] = c
             return c
         end
-        function L.Space(h) y = y - h end
-        function L.Y() return y end
+        -- any frame or font string as a row (o: stretch, when, sub)
+        function L.Row(f, h, indent, o) return F:Add(f, h, indent, o) end
+        function L.Space(h) F:Space(h) end
         return L
     end
-    return col1, col2, Layout(col1), Layout(col2), checks
+
+    local L1, L2 = Layout(col1), Layout(col2)
+    function page:Relayout()
+        local h = math.max(L1.F:Relayout(), L2.F:Relayout(), (page.ViewHeight() or 0) - 16)
+        col1:SetHeight(h); col2:SetHeight(h)
+        content:SetHeight(h + 16)
+    end
+    page:HookScript("OnSizeChanged", function() page:Relayout() end)
+    return col1, col2, L1, L2, checks
 end
 
 -------------------------------------------------------------------------------
@@ -112,32 +115,33 @@ local function BuildGeneral(page)
     L1.Space(10)
     L1.Head("Profession Cooldowns (Naowh)")
     local pcInfo = W.Text(col1, 11, 0.6)
-    pcInfo:SetPoint("TOPLEFT", 12, L1.Y())
-    pcInfo:SetPoint("RIGHT", -12, 0)
     pcInfo:SetJustifyH("LEFT")
     pcInfo:SetText("Never show the cooldowns of these characters:")
-    L1.Space(20)
-    local pcTop = L1.Y()
-    local pcEmpty = W.Text(col1, 11, 0.45)
-    pcEmpty:SetPoint("TOPLEFT", 28, pcTop)
-    pcEmpty:SetPoint("RIGHT", -12, 0)
+    L1.Row(pcInfo, 20)
+    local pcBox = CreateFrame("Frame", nil, col1)
+    local pcEmpty = W.Text(pcBox, 11, 0.45)
+    pcEmpty:SetPoint("TOPLEFT", 16, 0)
+    pcEmpty:SetPoint("RIGHT", 0, 0)
     pcEmpty:SetJustifyH("LEFT")
+    pcEmpty:SetWordWrap(true)
     pcEmpty:SetText("No character with a profession cooldown yet. Naowh records one when you log in on it "
         .. "with Profession Cooldown Reminders on.")
-    local pcRows = {}
+    local pcRows, pcCount = {}, 0
+    L1.Row(pcBox, function() return pcCount == 0 and 34 or pcCount * 21 end)
     PaintProfCd = function()
         local chars = ns.ProfCooldowns and ns.ProfCooldowns.Characters() or {}
         pcEmpty:SetShown(#chars == 0)
+        pcCount = #chars
         for i, c in ipairs(chars) do
             local row = pcRows[i]
             if not row then
                 local slot = { key = c.key }
-                row = W.Check(col1, "", function() return ns.db.profCd.hide[slot.key] and true or false end,
+                row = W.Check(pcBox, "", function() return ns.db.profCd.hide[slot.key] and true or false end,
                     function(v) ns.db.profCd.hide[slot.key] = v or nil end,
                     "Hidden from Naowh's Profession Cooldown Reminders on every character, this one included. "
                     .. "Nothing in Naowh's settings changes.")
-                row:SetPoint("TOPLEFT", 28, pcTop - (i - 1) * 21)
-                row:SetPoint("RIGHT", -12, 0)
+                row:SetPoint("TOPLEFT", 16, -(i - 1) * 21)
+                row:SetPoint("RIGHT", 0, 0)
                 row.label = select(1, row:GetRegions())
                 row.slot = slot
                 pcRows[i] = row
@@ -155,10 +159,10 @@ local function BuildGeneral(page)
     local boh = W.Button(col2, "Blood of Heroes route", 180, 22, function()
         if ns.BoHRoute then ns.BoHRoute.Toggle() end
     end, "A small window that leads you along every Blood of Heroes spawn in the Plaguelands with the map waypoint.")
-    boh:SetPoint("TOPLEFT", 12, L2.Y())
-    L2.Space(28)
+    L2.Row(boh, 28, 0, { stretch = false })
     L2.Space(10)
     L2.Head("XP per Pull (AoE grinding)")
+    local pxOn = function() return ns.db.pullXP.enabled end
     L2.Check("Show XP per Pull and Pulls to level", function() return ns.db.pullXP.enabled end,
         function(v) ns.db.pullXP.enabled = v; if ns.PullXP then ns.PullXP.Update() end end,
         "Two texts without background: the average XP of your last 5 pulls (combat start to combat end) "
@@ -166,42 +170,45 @@ local function BuildGeneral(page)
     L2.LockCheck("Lock position", function() return ns.db.pullXP.locked end,
         function(v) ns.db.pullXP.locked = v and true or false; if ns.PullXP then ns.PullXP.ApplyLock() end end,
         "Locked: clicks go through the texts; hovering them shows a lock to unlock. Unlocked: a faint frame with an open lock shows around the texts and you can drag them; click the lock to lock.", 16)
-        :SetActiveWhen(function() return ns.db.pullXP.enabled end, "Inactive: XP per Pull is off.")
+        :SetActiveWhen(pxOn, "Inactive: XP per Pull is off.")
     L2.Check("Show Mobs to level", function() return ns.db.pullXP.mobs end,
         function(v) ns.db.pullXP.mobs = v; if ns.PullXP then ns.PullXP.Paint() end end,
         "A third line: how many mobs are left to the next level, from the average XP of your last "
         .. "20 killed mobs (quest XP does not count).", 16)
-        :SetActiveWhen(function() return ns.db.pullXP.enabled end, "Inactive: XP per Pull is off.")
-    local pxReset = W.Button(col2, "Reset pulls", 90, 22, function()
+        :SetActiveWhen(pxOn, "Inactive: XP per Pull is off.")
+    local pxBtns = CreateFrame("Frame", nil, col2)
+    pxBtns:SetHeight(22)
+    local pxReset = W.Button(pxBtns, "Reset pulls", 90, 22, function()
         if ns.PullXP then ns.PullXP.ResetPulls() end
     end, "Forget the recorded pulls and mobs, e.g. after switching to another spot.")
-    pxReset:SetPoint("TOPLEFT", 28, L2.Y())
-    local pxPos = W.Button(col2, "Reset position", 100, 22, function()
+    pxReset:SetPoint("TOPLEFT", 0, 0)
+    local pxPos = W.Button(pxBtns, "Reset position", 100, 22, function()
         if ns.PullXP then ns.PullXP.ResetPos() end
     end, "Back under EllesmereUI's XP bar.")
     pxPos:SetPoint("LEFT", pxReset, "RIGHT", 6, 0)
-    L2.Space(28)
+    L2.Row(pxBtns, 28, 16, { when = pxOn })
     -- classes it shows for (Mage and Paladin by default: the AoE grinders)
     local clsLabel = W.Text(col2, 11, 0.6)
-    clsLabel:SetPoint("TOPLEFT", 28, L2.Y())
     clsLabel:SetText("Show for these classes:")
-    L2.Space(18)
+    L2.Row(clsLabel, 18, 16, { when = pxOn })
+    local clsBox = CreateFrame("Frame", nil, col2)
     local CLASSES = { "MAGE", "PALADIN", "WARRIOR", "PRIEST", "WARLOCK", "HUNTER", "ROGUE", "DRUID", "SHAMAN" }
-    local top = L2.Y()
     for i, cls in ipairs(CLASSES) do
         local name = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[cls]) or (cls:sub(1, 1) .. cls:sub(2):lower())
         local cc = RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
         if cc then name = ("|cff%02x%02x%02x%s|r"):format(cc.r * 255, cc.g * 255, cc.b * 255, name) end
-        local c = W.Check(col2, name, function() return ns.db.pullXP.classes[cls] and true or false end,
+        local c = W.Check(clsBox, name, function() return ns.db.pullXP.classes[cls] and true or false end,
             function(v) ns.db.pullXP.classes[cls] = v and true or false; if ns.PullXP then ns.PullXP.Update() end end,
             "XP per Pull shows on characters of this class.")
         local colI, rowI = (i - 1) % 3, math.floor((i - 1) / 3)
-        c:SetPoint("TOPLEFT", 28 + colI * 140, top - rowI * 22)
+        c:SetPoint("TOPLEFT", colI * 140, -rowI * 22)
         c:SetWidth(124)
-        c:SetActiveWhen(function() return ns.db.pullXP.enabled end, "Inactive: XP per Pull is off.")
         checks[#checks + 1] = c
     end
-    L2.Space(3 * 22 + 4)
+    L2.Row(clsBox, 3 * 22 + 4, 16, { when = pxOn })
+    for _, c in ipairs(checks) do
+        if c:GetParent() == clsBox then c.flowRow = clsBox.flowRow; c.flow = clsBox.flow end
+    end
     L2.Space(10)
     L2.Head("Bags")
     L2.Check("Move search matches", function() return ns.db.moveMatches end,
@@ -226,6 +233,7 @@ local function BuildGeneral(page)
     function page:Refresh()
         for _, c in ipairs(checks) do c:Update() end
         PaintProfCd()
+        page:Relayout()
     end
 end
 ns.pageBuilders.general = BuildGeneral
@@ -271,6 +279,7 @@ local function BuildAuto(page)
         .. "on; your EllesmereUI setting itself is not changed.")
     L1.Space(10)
     L1.Head("Duo FFA")
+    local duoOn = function() return ns.db.duoLoot.enabled end
     local dl = function(k) return function() return ns.db.duoLoot[k] end, function(v) ns.db.duoLoot[k] = v; if ns.DuoLoot then ns.DuoLoot.Update() end end end
     g, s = dl("enabled")
     L1.Check("FFA with my duo partner", g, s,
@@ -278,17 +287,15 @@ local function BuildAuto(page)
         .. "joins, the loot method from before comes back. Only the leader can change loot, so set the pair up on the "
         .. "character (or both accounts) that leads.")
     local pairInfo = W.Text(col1, 11, 0.6)
-    pairInfo:SetPoint("TOPLEFT", 28, L1.Y() - 2)
-    L1.Space(20)
+    L1.Row(pairInfo, 20, 16, { when = duoOn })
     local pairBtn = W.Button(col1, "Use current group as duo", 190, 22, function()
         if ns.DuoLoot then ns.DuoLoot.UseCurrentGroup() end
         page:Refresh()
     end, "Group up with just your duo partner, then click: you and your partner become the duo pair.")
-    pairBtn:SetPoint("TOPLEFT", 28, L1.Y())
-    L1.Space(26)
+    L1.Row(pairBtn, 26, 16, { stretch = false, when = duoOn })
     g, s = dl("notify")
     local duoNotify = L1.Check("Chat message when switched", g, s, "A short line in chat when the loot method is changed.", 16)
-    duoNotify:SetActiveWhen(function() return ns.db.duoLoot.enabled end, "Inactive: FFA with my duo partner is off.")
+    duoNotify:SetActiveWhen(duoOn, "Inactive: FFA with my duo partner is off.")
 
     L2.Head("Auto Role (Warrior)")
     local rl = function(k) return function() return ns.db.role[k] end, function(v) ns.db.role[k] = v; ns.UpdateAutoRole() end end
@@ -330,6 +337,7 @@ local function BuildAuto(page)
         for _, c in ipairs(checks) do c:Update() end
         local pairText = ns.DuoLoot and ns.DuoLoot.PairText()
         pairInfo:SetText(pairText and ("Duo pair: |cffffffff" .. pairText .. "|r") or "Duo pair: |cffff9933not set yet|r")
+        page:Relayout()
     end
 end
 ns.pageBuilders.auto = BuildAuto
@@ -340,66 +348,74 @@ ns.pageBuilders.auto = BuildAuto
 local TABS = {
     { "general", "General" },
     { "auto", "Auto" },
-    { "bags", "Bags & Loot" },   -- with the sub-tabs Loot & Junk | Gold Icons
+    { "bags", "Bags & Loot" },   -- Loot & Junk, then Gold Icons, on one scrolling page
     { "myslot", "Bars & Binds" },
     { "setup", "Character Setup" },
     { "notes", "Notes" },
     { "profiles", "Profiles" },
 }
 
--- Bags & Loot: two sub-tabs - Loot & Junk (BagsUI) and Gold Icons (GoldIconsUI)
-local BAG_SUBS = { { "bags", "Loot & Junk" }, { "gold", "Gold Icons" } }
-local function OpenSub(key)
-    ns.db.bagsSub = key
-    if ns.db.page ~= "bags" then ns.db.page = "bags" end
-end
+-- Bags & Loot: one scrolling page - Loot & Junk (BagsUI), then Gold Icons
+-- (GoldIconsUI). A small bar on top jumps to a part.
+local BAG_PARTS = { { "bags", "Loot & Junk" }, { "gold", "Gold Icons" } }
 local function BuildBagsAndGold(page)
-    local strip = CreateFrame("Frame", nil, page)
-    strip:SetPoint("TOPLEFT", 0, 0)
-    strip:SetPoint("TOPRIGHT", 0, 0)
-    strip:SetHeight(30)
-    local line = strip:CreateTexture(nil, "BORDER")
+    local bar = CreateFrame("Frame", nil, page)
+    bar:SetPoint("TOPLEFT", 0, 0)
+    bar:SetPoint("TOPRIGHT", 0, 0)
+    bar:SetHeight(26)
+    local line = bar:CreateTexture(nil, "BORDER")
     line:SetColorTexture(1, 1, 1, 0.05)
     line:SetPoint("BOTTOMLEFT", 8, 0)
     line:SetPoint("BOTTOMRIGHT", -8, 0)
     line:SetHeight(1)
-    local subs, x = {}, 8
-    for _, t in ipairs(BAG_SUBS) do
+    local body = CreateFrame("Frame", nil, page)
+    body:SetPoint("TOPLEFT", 0, -26)
+    body:SetPoint("BOTTOMRIGHT", 0, 0)
+    local content = W.ScrollPage(body)
+    page.ScrollTo = function(_, w) body:ScrollTo(w) end
+
+    local parts, x, prev = {}, 8, nil
+    for _, t in ipairs(BAG_PARTS) do
         local key = t[1]
-        local tb = CreateFrame("Button", nil, strip)
-        tb:SetHeight(28)
-        tb:SetPoint("TOPLEFT", x, 0)
-        tb.text = W.Text(tb, 12, 1)
-        tb.text:SetPoint("CENTER")
-        tb.text:SetJustifyH("CENTER")
-        tb.text:SetText(t[2])
-        tb:SetWidth(math.ceil(tb.text:GetStringWidth()) + 24)
-        tb.under = tb:CreateTexture(nil, "OVERLAY")
-        tb.under:SetPoint("BOTTOMLEFT", 10, 0)
-        tb.under:SetPoint("BOTTOMRIGHT", -10, 0)
-        tb.under:SetHeight(2)
-        tb:SetScript("OnClick", function() OpenSub(key); page:Refresh() end)
-        x = x + tb:GetWidth()
-        local f = CreateFrame("Frame", nil, page)
-        f:SetPoint("TOPLEFT", 0, -30)
-        f:SetPoint("BOTTOMRIGHT", 0, 0)
-        f:Hide()
-        ns.buildingPage = key            -- the search finds the options under their sub-tab
-        if ns.pageBuilders[key] then ns.pageBuilders[key](f) end
-        subs[key] = { tab = tb, frame = f }
+        local sec = CreateFrame("Frame", nil, content)
+        if prev then sec:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -14) else sec:SetPoint("TOPLEFT", 0, -8) end
+        sec:SetPoint("RIGHT", content, "RIGHT", 0, 0)
+        sec:SetHeight(1)
+        ns.buildingPage = key            -- the search knows which part an option is in
+        if ns.pageBuilders[key] then ns.pageBuilders[key](sec) end
+        parts[#parts + 1] = sec
+        prev = sec
+        local jb = CreateFrame("Button", nil, bar)
+        jb:SetHeight(24)
+        jb:SetPoint("TOPLEFT", x, 0)
+        jb.text = W.Text(jb, 11, 0.6)
+        jb.text:SetPoint("CENTER")
+        jb.text:SetText(t[2])
+        jb:SetWidth(math.ceil(jb.text:GetStringWidth()) + 20)
+        jb:SetScript("OnEnter", function(self) self.text:SetTextColor(W.Accent()) end)
+        jb:SetScript("OnLeave", function(self) self.text:SetTextColor(1, 1, 1, 0.6) end)
+        jb:SetScript("OnClick", function()
+            local top, st = content:GetTop(), sec:GetTop()
+            if top and st then body.scroll:SetVerticalScroll(math.max(0, math.min(top - st,
+                math.max(0, content:GetHeight() - body.scroll:GetHeight())))); body.ScrollPaint() end
+        end)
+        x = x + jb:GetWidth()
     end
     ns.buildingPage = "bags"
+    -- a part that lays itself out again (an option switched) changes the page height
+    local function UpdateHeight()
+        local h = 8
+        for i, sec in ipairs(parts) do h = h + sec:GetHeight() + (i > 1 and 14 or 0) end
+        content:SetHeight(h + 8)
+    end
+    for _, sec in ipairs(parts) do
+        if sec.Relayout then hooksecurefunc(sec, "Relayout", UpdateHeight) end
+    end
     function page:Refresh()
-        local cur = subs[ns.db.bagsSub] and ns.db.bagsSub or "bags"
-        local r, g, b = W.Accent()
-        for key, sp in pairs(subs) do
-            local on = key == cur
-            sp.tab.text:SetTextColor(1, 1, 1, on and 1 or 0.6)
-            sp.tab.under:SetColorTexture(r, g, b, 1)
-            sp.tab.under:SetShown(on)
-            sp.frame:SetShown(on)
-            if on and sp.frame.Refresh then sp.frame:Refresh() end
+        for _, sec in ipairs(parts) do
+            if sec.Refresh then sec:Refresh() elseif sec.Relayout then sec:Relayout() end
         end
+        UpdateHeight()
     end
 end
 
@@ -470,7 +486,7 @@ end
 
 local function BuildSearch()
     for _, t in ipairs(TABS) do PAGE_NAME[t[1]] = t[2] end
-    PAGE_NAME.bags = "Bags & Loot > Loot & Junk"
+    PAGE_NAME.bags = "Bags & Loot"
     PAGE_NAME.gold = "Bags & Loot > Gold Icons"
     searchBox = CreateFrame("EditBox", nil, frame)
     searchBox:SetSize(140, 20)
@@ -520,11 +536,19 @@ local function BuildSearch()
         row:SetScript("OnClick", function(self)
             local e = self.entry
             if not e then return end
-            if e.page == "bags" or e.page == "gold" then OpenSub(e.page) else ns.db.page = e.page end
+            local key = (e.page == "gold") and "bags" or e.page
+            ns.db.page = key
             ShowPage()
             results:Hide()
             searchBox:ClearFocus()
-            if e.w:IsVisible() then Flash(e.w) end
+            -- a hidden sub-option is shown (greyed) and the option it depends on flashes
+            if e.w.revealFn then e.w.revealFn() end
+            local parent = W.Reveal(e.w)
+            if parent and pages[key].Refresh then pages[key]:Refresh() end
+            local target = e.w
+            if target:IsVisible() and pages[key].ScrollTo then pages[key]:ScrollTo(target) end
+            if target:IsVisible() then Flash(target) end
+            if parent and parent:IsVisible() and parent.CreateTexture then Flash(parent) end
         end)
         results.rows[i] = row
     end
@@ -610,6 +634,11 @@ local function Build()
         p:Hide()
         pages[key] = p
         ns.buildingPage = key
+        if not p.ScrollTo then p.ScrollTo = function(self, w) if self.scroll then
+            local top, wt = self.content:GetTop(), w:GetTop()
+            if top and wt then self.scroll:SetVerticalScroll(math.max(0, math.min(top - wt - 40,
+                math.max(0, self.content:GetHeight() - self.scroll:GetHeight())))); self.ScrollPaint() end
+        end end end
         if key == "bags" then BuildBagsAndGold(p)
         elseif ns.pageBuilders[key] then ns.pageBuilders[key](p) end
         ns.buildingPage = nil
@@ -618,12 +647,16 @@ local function Build()
     BuildSearch()
 
     frame:SetScript("OnShow", ShowPage)
+    frame:HookScript("OnHide", function()
+        W.ClearReveals()
+        if ns.Gold and ns.Gold.HidePreview then ns.Gold.HidePreview() end
+    end)
     frame:Hide()
 end
 
 function ns.Toggle(page)
-    if page == "gold" then OpenSub("gold"); page = "bags" end
-    if ns.db.page == "gold" then OpenSub("gold") end   -- saved from before the merge
+    if page == "gold" then page = "bags" end
+    if ns.db.page == "gold" then ns.db.page = "bags" end   -- saved from before the merge
     if not frame then Build() end
     if page then
         ns.db.page = page

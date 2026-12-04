@@ -835,3 +835,171 @@ function W.Dialog(o)
         dlg:Show()
     end
 end
+
+-------------------------------------------------------------------------------
+-- Flow: options stacked top-down that close up when some are hidden.
+--   local F = W.Flow(panel, { pad = 14, top = -10 })
+--   F:Add(frame, height, indent, opts)   opts: stretch (default true),
+--       sub (hide while the row's activeFn is false), when = fn (shown while
+--       fn() is true), x = extra left offset
+--   F:Space(h), F:Head(text), F:Relayout() -> used height
+-- A sub-option is an option that only matters while the one above it is on
+-- (its SetActiveWhen): it disappears instead of being greyed out. Its parent
+-- is the row added before it with a smaller indent. Options that can't work
+-- for another reason (an addon missing ...) stay greyed out.
+-- The search still finds hidden options: W.Reveal(widget) shows it (greyed)
+-- until the window closes and returns the parent to flash.
+-------------------------------------------------------------------------------
+local Flow = {}
+Flow.__index = Flow
+
+function W.Flow(parent, o)
+    o = o or {}
+    return setmetatable({ parent = parent, pad = o.pad or 14, top = o.top or -10, rows = {},
+        onLayout = o.onLayout }, Flow)
+end
+
+function Flow:Add(f, h, indent, o)
+    o = o or {}
+    local row = { f = f, h = h, x = self.pad + (indent or 0) + (o.x or 0), indent = indent or 0,
+        stretch = o.stretch ~= false, sub = o.sub, when = o.when }
+    for i = #self.rows, 1, -1 do
+        local p = self.rows[i]
+        if p.f and not p.head and p.indent < row.indent then row.parent = p; break end
+    end
+    self.rows[#self.rows + 1] = row
+    f.flowRow, f.flow = row, self
+    return f
+end
+
+-- A header is hidden when every option under it (up to the next header) is.
+function Flow:Head(text, gap)
+    local s = W.Section(self.parent, text)
+    local row = { f = s, h = 20, gapBefore = gap or 6, x = self.pad, indent = -1, head = true, stretch = false }
+    self.rows[#self.rows + 1] = row
+    return s
+end
+
+function Flow:Space(h)
+    self.rows[#self.rows + 1] = { space = h }
+end
+
+local function Shown(row)
+    if row.forced then return true end
+    if (row.sub or row.when) and row.parent and not Shown(row.parent) then return false end
+    if row.when then return row.when() and true or false end
+    if row.sub and row.f.activeFn then return row.f.activeFn() and true or false end
+    return true
+end
+W.RowShown = Shown
+
+function Flow:Relayout()
+    local y = self.top
+    -- headers: shown when something below them is
+    local headShown, cur = {}, nil
+    for _, r in ipairs(self.rows) do
+        if r.head then cur = r; headShown[r] = false
+        elseif cur and r.f and Shown(r) then headShown[cur] = true end
+    end
+    local lastShown = true
+    for _, r in ipairs(self.rows) do
+        if r.space then
+            if lastShown then y = y - r.space end
+        else
+            local on
+            if r.head then on = headShown[r] ~= false else on = Shown(r) end
+            r.f:SetShown(on)
+            lastShown = on
+            if on then
+                if r.head then y = y - (r.gapBefore or 0) end
+                r.f:ClearAllPoints()
+                r.f:SetPoint("TOPLEFT", self.parent, "TOPLEFT", r.x, y)
+                if r.stretch then r.f:SetPoint("RIGHT", self.parent, "RIGHT", -self.pad, 0) end
+                local h = type(r.h) == "function" and r.h() or r.h
+                y = y - h
+            end
+        end
+    end
+    self.height = -y + 10
+    if self.onLayout then self.onLayout(self.height) end
+    return self.height
+end
+
+-- Search: show a hidden option (greyed) until the window is closed.
+local revealed = {}
+function W.Reveal(w)
+    local row = w.flowRow
+    if not row then return nil end
+    local hidden = not Shown(row)
+    if hidden then
+        local r = row
+        while r do r.forced = true; revealed[#revealed + 1] = r; r = (r.sub or r.when) and r.parent or nil end
+        if w.flow then w.flow:Relayout() end
+        if w.Update then w:Update() end
+    end
+    return hidden and row.parent and row.parent.f or nil
+end
+
+-- Mark a widget already in a Flow as a sub-option: hidden while fn() is false
+-- (or, without fn, while its own SetActiveWhen is false).
+function W.SubOption(w, fn)
+    local row = w.flowRow
+    if not row then return w end
+    if fn then row.when = fn else row.sub = true end
+    return w
+end
+function W.ClearReveals()
+    for _, r in ipairs(revealed) do r.forced = nil end
+    wipe(revealed)
+end
+
+-------------------------------------------------------------------------------
+-- Scroll page: a page whose content scrolls with the mouse wheel; a thin
+-- EllesmereUI-style bar shows when it doesn't fit. page.content is the parent
+-- for everything; content:SetHeight(h) after a layout. W.ScrollTo(w) brings
+-- a widget into view.
+-------------------------------------------------------------------------------
+function W.ScrollPage(page)
+    local sf = CreateFrame("ScrollFrame", nil, page)
+    sf:SetPoint("TOPLEFT", 0, 0)
+    sf:SetPoint("BOTTOMRIGHT", -6, 0)
+    local content = CreateFrame("Frame", nil, sf)
+    content:SetSize(1, 1)
+    sf:SetScrollChild(content)
+    sf:SetScript("OnSizeChanged", function(self, w) content:SetWidth(w) end)
+    local track = page:CreateTexture(nil, "OVERLAY")
+    track:SetColorTexture(1, 1, 1, 0.05)
+    track:SetPoint("TOPRIGHT", -2, -8)
+    track:SetPoint("BOTTOMRIGHT", -2, 8)
+    track:SetWidth(3)
+    local thumb = page:CreateTexture(nil, "OVERLAY", nil, 1)
+    thumb:SetColorTexture(1, 1, 1, 0.35)
+    thumb:SetWidth(3)
+    local function Range() return math.max(0, content:GetHeight() - sf:GetHeight()) end
+    local function Paint()
+        local max = Range()
+        if max <= 0.5 then track:Hide(); thumb:Hide(); sf:SetVerticalScroll(0); return end
+        track:Show(); thumb:Show()
+        local th = track:GetHeight()
+        local h = math.max(24, th * sf:GetHeight() / content:GetHeight())
+        thumb:SetHeight(h)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOP", track, "TOP", 0, -(th - h) * (sf:GetVerticalScroll() / max))
+    end
+    local function Set(v) sf:SetVerticalScroll(math.max(0, math.min(Range(), v))); Paint() end
+    sf:EnableMouseWheel(true)
+    sf:SetScript("OnMouseWheel", function(_, d) Set(sf:GetVerticalScroll() - d * 60) end)
+    content:SetScript("OnSizeChanged", Paint)
+    sf:HookScript("OnSizeChanged", Paint)
+    page.content, page.scroll = content, sf
+    page.ViewHeight = function() return sf:GetHeight() end
+    page.ScrollTo = function(_, w)
+        local top, wt = content:GetTop(), w:GetTop()
+        if not (top and wt) then return end
+        local off = top - wt
+        local cur, vh = sf:GetVerticalScroll(), sf:GetHeight()
+        if off < cur + 10 or off > cur + vh - 60 then Set(off - 40) end
+    end
+    page.ScrollPaint = Paint
+    return content
+end

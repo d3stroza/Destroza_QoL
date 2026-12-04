@@ -40,12 +40,27 @@ function ns.pageBuilders.gold(page)
     local function D() return ns.db.gold end
     local function Changed() G.Changed(); page:Refresh() end
 
+    -- Preview: hovering an option shows a sample tooltip / sample bag slots
+    -- beside the window, the part it changes blinks.
+    local function Prev(w, what)
+        local function hook(f)
+            if f.IsMouseEnabled and f:IsMouseEnabled() then
+                f:HookScript("OnEnter", function() G.ShowPreview(what) end)
+                f:HookScript("OnLeave", function() G.HidePreview(true) end)
+            end
+            for _, c in ipairs({ f:GetChildren() }) do hook(c) end
+        end
+        hook(w)
+        return w
+    end
+    page:HookScript("OnHide", function() G.HidePreview() end)
+
     -------------------------------------------------------------------------
     -- Top: legend
     -------------------------------------------------------------------------
     local top = CreateFrame("Frame", nil, page)
-    top:SetPoint("TOPLEFT", 8, -8)
-    top:SetPoint("TOPRIGHT", -8, -8)
+    top:SetPoint("TOPLEFT", 8, 0)
+    top:SetPoint("TOPRIGHT", -8, 0)
     top:SetHeight(44)
     W.Skin(top, 0.25, 0.06, 0, 0, 0)
     local legend = W.Text(top, 12, 0.95)
@@ -56,50 +71,38 @@ function ns.pageBuilders.gold(page)
     source:SetPoint("RIGHT", -14, 0)
     source:SetJustifyH("RIGHT")
 
+    local panels = {}
     local function Panel(anchorLeft, width)
         local p = CreateFrame("Frame", nil, page)
         if anchorLeft then
             p:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -8)
-            p:SetPoint("BOTTOMLEFT", 8, 8)
-            p:SetWidth(width)
         else
             p:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT", 0, -8)
-            p:SetPoint("BOTTOMRIGHT", -8, 8)
-            p:SetWidth(width)
         end
+        p:SetWidth(width)
         W.Skin(p, 0.25, 0.06, 0, 0, 0)
-        local y = -10
-        local L = { frame = p }
-        function L.Head(text)
-            y = y - 6
-            local s = W.Section(p, text)
-            s:SetPoint("TOPLEFT", 14, y)
-            y = y - 20
-        end
+        local F = W.Flow(p, { pad = 14, top = -10 })
+        panels[#panels + 1] = { p = p, F = F }
+        local L = { frame = p, F = F }
+        function L.Head(text) F:Head(text, 6) end
         function L.Check(label, get, set, tip, indent)
             local c = W.Check(p, label, get, function(v) set(v); Changed() end, tip)
-            c:SetPoint("TOPLEFT", 14 + (indent or 0), y)
-            c:SetPoint("RIGHT", -14, 0)
-            y = y - 22
+            F:Add(c, 22, indent)
             widgets[#widgets + 1] = c
             return c
         end
         function L.Slider(label, minV, maxV, step, get, set, fmt, tip, edit)
-            y = y - 2
-            local s = W.Slider(p, label, minV, maxV, step, get, function(v) set(v); G.Changed() end, fmt, tip, nil, edit)
-            s:SetPoint("TOPLEFT", 14, y)
-            s:SetPoint("RIGHT", -14, 0)
-            y = y - 38
+            local s = W.Slider(p, label, minV, maxV, step, get, function(v) set(v); G.Changed(); G.RefreshPreview() end, fmt, tip, nil, edit)
+            F:Space(2)
+            F:Add(s, 38)
             widgets[#widgets + 1] = s
             return s
         end
         function L.Money(label, get, set, tip, onKey)
-            y = y - 2
-            local m = W.Money(p, label, get, function(v) set(v); G.Changed() end, tip,
+            local m = W.Money(p, label, get, function(v) set(v); G.Changed(); G.RefreshPreview() end, tip,
                 function() return D()[onKey] end, function(v) D()[onKey] = v; Changed() end)
-            m:SetPoint("TOPLEFT", 14, y)
-            m:SetPoint("RIGHT", -14, 0)
-            y = y - 50
+            F:Space(2)
+            F:Add(m, 48)
             widgets[#widgets + 1] = m
             return m
         end
@@ -107,8 +110,6 @@ function ns.pageBuilders.gold(page)
             local texts, byText, byKey = Choices(list)
             local h = CreateFrame("Frame", nil, p)
             h:SetHeight(22)
-            h:SetPoint("TOPLEFT", 14, y)
-            h:SetPoint("RIGHT", -14, 0)
             local t = W.Text(h, 11, 0.9)
             t:SetPoint("LEFT", 0, 0)
             t:SetText(label)
@@ -129,21 +130,28 @@ function ns.pageBuilders.gold(page)
                 W.ApplyActive(self)
                 if dd.Update then dd:Update() end
             end
-            y = y - 30
+            F:Add(h, 30)
             widgets[#widgets + 1] = h
             return h
         end
         function L.Note(text)
             local n = W.Text(p, 10, W.DIM_A)
-            n:SetPoint("TOPLEFT", 14, y)
-            n:SetPoint("RIGHT", -14, 0)
             n:SetWordWrap(true)
             n:SetText(text)
-            y = y - 28
+            F:Add(n, 28)
             return n
         end
-        function L.Space(h) y = y - h end
+        function L.Space(h) F:Space(h) end
         return L
+    end
+
+    function page:Relayout()
+        local h = 0
+        for _, x in ipairs(panels) do h = math.max(h, x.F:Relayout()) end
+        if page.minHeight then h = math.max(h, page.minHeight() - 52) end
+        for _, x in ipairs(panels) do x.p:SetHeight(h) end
+        page:SetHeight(h + 52)
+        return h + 52
     end
 
     -------------------------------------------------------------------------
@@ -231,26 +239,46 @@ function ns.pageBuilders.gold(page)
             return fn()
         end, reason)
     end
+    for _, w in pairs(shows) do Prev(w, "slot") end
+    for _, w in ipairs({ slots, onlyDE, enchOnly, corner, size }) do Prev(w, "slot") end
+    for _, w in ipairs({ tipMode, tipSize, spacer, tipValue, shift, grey, bound, minV, margin, marginMode, deSkill }) do
+        Prev(w, "value")
+    end
+    Prev(tipAge, "age")
+    Prev(craft, "craft")
+
+    -- sub-options: hidden while the option above them is off (W.SubOption)
+    local slotsOn = function() return D().showOnSlots end
+    local tipOn = function() return D().tooltipMode ~= "off" end
+    local lineOn = function() return D().tooltipMode == "bottomline" end
     Rule(marginMode, function() return D().auctionMarginOn end, "Inactive: \"Auction must beat vendor by\" is off.")
+    W.SubOption(marginMode, function() return D().auctionMarginOn end)
     Rule(deSkill, function() return D().show.disenchant end, "Inactive: Disenchant icons are off.")
-    Rule(onlyDE, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
-    Rule(enchOnly, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
+    W.SubOption(deSkill, function() return D().show.disenchant end)
+    Rule(onlyDE, slotsOn, "Inactive: \"Icon on the bag slot\" is off.")
+    Rule(enchOnly, slotsOn, "Inactive: \"Icon on the bag slot\" is off.")
+    W.SubOption(onlyDE, slotsOn); W.SubOption(enchOnly, slotsOn)
     Rule(corner, function() return D().showOnSlots and not (_G.Baganator and _G.Baganator.API) end,
         "Inactive: with Baganator the corner is picked in Baganator's settings > Icons (\"Destroza Gold Icons\").")
-    Rule(size, function() return D().showOnSlots end, "Inactive: \"Icon on the bag slot\" is off.")
+    W.SubOption(corner, slotsOn)
+    Rule(size, slotsOn, "Inactive: \"Icon on the bag slot\" is off.")
+    W.SubOption(size, slotsOn)
     local TIPOFF = "Inactive: \"Show in tooltip\" is Off."
-    Rule(tipSize, function() return D().tooltipMode ~= "off" end, TIPOFF)
-    Rule(spacer, function() return D().tooltipMode ~= "off" end, TIPOFF)
-    Rule(tipAge, function() return D().tooltipMode ~= "off" end, TIPOFF)
-    Rule(tipValue, function() return D().tooltipMode == "bottomline" end, "Inactive: only for \"Last line, with value\".")
+    Rule(tipSize, tipOn, TIPOFF); W.SubOption(tipSize, tipOn)
+    Rule(spacer, tipOn, TIPOFF); W.SubOption(spacer, tipOn)
+    Rule(tipAge, tipOn, TIPOFF); W.SubOption(tipAge, tipOn)
+    Rule(tipValue, lineOn, "Inactive: only for \"Last line, with value\"."); W.SubOption(tipValue, lineOn)
     craft:SetActiveWhen(function() return G.CraftCostsAvailable() end, "Inactive: needs Naowh Forever (The Market and Professions).")
     Rule(shift, function() return D().tooltipMode == "bottomline" and D().tooltipValue ~= "both" end,
         "Inactive: only for \"Last line, with value\" with \"Whole stack\" or \"Per item\".")
+    W.SubOption(shift, lineOn)
     Rule(catDrop, function() return G.CategoriesSupported() end, "Inactive: needs EllesmereUI Bags.")
 
     function page:Refresh()
         for _, w in ipairs(widgets) do if w.Update then w:Update() end end
         source:SetText("Prices: " .. G.PriceSource())
         catNote:SetText(G.CategoriesSupported() and "" or "Needs EllesmereUI Bags.")
+        page:Relayout()
+        G.RefreshPreview()
     end
 end
