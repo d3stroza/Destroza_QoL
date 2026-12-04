@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.36.1
+- Gold Icons: new Disenchant icon - a solid purple crystal with a dark outline instead of the glowing wand, so it is as easy to spot on bag slots as the Vendor and Auction icons.
+
 ## v1.36.0
 - New: Auction House favorites are shared by all characters of the account. Stars you set or remove are remembered and applied when the Auction House opens; stars a character already had are picked up from search results. Toggle under General → Auction House.
 
