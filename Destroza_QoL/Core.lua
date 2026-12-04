@@ -64,6 +64,8 @@ local DEFAULTS = {
         tooltipSpacer = true,
         tooltipAge    = true,        -- "Last scan 11m ago" under the line (auction prices)
         tooltipValue  = "stack",     -- "stack", "each", "both"
+        tooltipShift  = true,        -- Shift held: whole stack <-> per item (like Naowh's Shift Swaps Stack Prices)
+        craftCosts    = true,        -- tooltip: what crafting an item costs and gains (any recipe, needs Naowh)
         categoryMode  = "view",      -- "off", "view", "inline"
     },
     rxpMacroGuard = true,    -- RestedXP: no duplicate RXPTargeting macro after login

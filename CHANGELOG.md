@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.37.0
+- New: **Craft costs** on tooltips (Bags & Loot > Gold Icons > Tooltip extras, on by default). On a recipe item it shows what it crafts and what that sells for (best of Auction, Vendor, Disenchant), the materials and the profit or loss per craft - for any recipe, also on characters without the profession. On a crafted item it shows "Made by" with the profession and the same lines. Prices come from Naowh's scan; it works without Gold Icons and without Naowh's own tooltip lines.
+- New: **Shift swaps stack and per-item value** on the Gold Icons value line (on by default), like Naowh's "Shift Swaps Stack Prices".
+
 ## v1.36.2
 - Fix: Alt-click (Junk/Trash) and Ctrl-click (Bank) marking in Baganator works again even when Naowh's "Naowh Forever Junk" icon is not in any Baganator icon corner. Naowh only hooks the click through that corner icon; Destroza QoL now hooks Baganator's bag slots itself, and a click never toggles twice when both hooks are there.
 

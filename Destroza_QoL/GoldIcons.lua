@@ -375,6 +375,16 @@ local function Age(t)
     return math.floor(sec / 86400) .. "d"
 end
 
+-- Shift held swaps "whole stack" and "per item" (like Naowh's Shift Swaps
+-- Stack Prices). Bag tooltips are built again five times a second, so the
+-- line follows the key without any listener of ours.
+local SWAPPED = { stack = "each", each = "stack" }
+local function StackMode(d)
+    local mode = d.tooltipValue
+    if d.tooltipShift and IsShiftKeyDown() then return SWAPPED[mode] or mode end
+    return mode
+end
+
 local function ValueText(mode, total, each, count, method)
     if count <= 1 or method == "disenchant" or not each then return Money(total) end
     if mode == "each" then return Money(each) .. " each" end
@@ -406,7 +416,7 @@ local function OnTooltip(tooltip)
     end
     if mode == "bottomline" then
         tooltip:AddLine(icon .. " " .. G.INFO[method].label .. "  |cffffffff"
-            .. ValueText(d.tooltipValue, value, each, count, method) .. "|r", 1, 0.82, 0)
+            .. ValueText(StackMode(d), value, each, count, method) .. "|r", 1, 0.82, 0)
     elseif mode == "bottomright" then
         tooltip:AddDoubleLine(" ", icon)
     end
@@ -544,6 +554,75 @@ local function Start()
     end
 end
 
+-------------------------------------------------------------------------------
+-- Craft costs on tooltips: any recipe in the game, also on characters without
+-- the profession. Naowh's The Market knows them (Market.Crafts: recipe data,
+-- materials at Naowh's buy prices, the output at its best outlet) - we only
+-- ask it, so Naowh's own tooltip lines can stay off. Its own hook, set up the
+-- first time the option is on; one recipe priced per hover.
+-------------------------------------------------------------------------------
+local OUTLET = { vendor = "Vendor", disenchant = "Disenchant" }
+local function MarketCrafts()
+    local nf = _G.NaowhForever
+    return nf and nf.Market and nf.Market.Crafts
+end
+G.CraftCostsAvailable = function()
+    local c = MarketCrafts()
+    return c and c.Teaches and c.Cost and true or false
+end
+
+local function CraftLines(tooltip, quote, head, headRight)
+    -- quote is Naowh's reused table: read it now
+    local cost, sale, profit, outlet = quote.cost, quote.sale, quote.profit, quote.outlet
+    if db().tooltipSpacer then tooltip:AddLine(" ") end
+    tooltip:AddDoubleLine(head, headRight or "", 1, 0.82, 0, 1, 1, 1)
+    if sale then
+        tooltip:AddDoubleLine("  Sells for", Money(sale) .. "  |cff999999" .. (OUTLET[outlet] or "Auction") .. "|r",
+            0.8, 0.8, 0.8, 1, 1, 1)
+    end
+    if cost then
+        tooltip:AddDoubleLine("  Materials", Money(cost), 0.8, 0.8, 0.8, 1, 1, 1)
+        if profit then
+            local up = profit >= 0
+            tooltip:AddDoubleLine(up and "  Profit per craft" or "  Loss per craft", Money(math.abs(profit)),
+                0.8, 0.8, 0.8, up and 0.3 or 1, up and 1 or 0.35, up and 0.3 or 0.35)
+        end
+    else
+        tooltip:AddLine("  Materials not all scanned", 0.6, 0.6, 0.6)
+    end
+end
+
+local function OnCraftTooltip(tooltip, data)
+    if not db().craftCosts then return end
+    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+    local id = data and data.id
+    if not id or (issecretvalue and issecretvalue(id)) then return end
+    local crafts = MarketCrafts()
+    if not (crafts and crafts.Teaches) then return end
+    local ok, quote = pcall(crafts.Teaches, id)
+    if ok and quote then
+        local name = quote.output and C_Item.GetItemNameByID(quote.output) or "?"
+        if (quote.made or 1) > 1 then name = name .. " x" .. quote.made end
+        CraftLines(tooltip, quote, "Crafts", name)
+        tooltip:Show()
+        return
+    end
+    ok, quote = pcall(crafts.Cost, id)
+    if ok and quote then
+        local made = (quote.made or 1) > 1 and (" (makes " .. quote.made .. ")") or ""
+        CraftLines(tooltip, quote, "Made by", (quote.skill and C_Spell.GetSpellName(quote.skill) or "") .. made)
+        tooltip:Show()
+    end
+end
+
+local craftHooked = false
+function G.UpdateCraftCosts()
+    if craftHooked or not db().craftCosts then return end
+    if not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum.TooltipDataType) then return end
+    craftHooked = true
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnCraftTooltip)
+end
+
 -- On/off: events only while on; hooks are set up the first time it is on.
 function G.Update()
     local on = db().enabled
@@ -556,4 +635,5 @@ end
 
 function G.Init()
     if db().enabled then G.Update() end
+    G.UpdateCraftCosts()
 end

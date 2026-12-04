@@ -180,6 +180,16 @@ function ns.pageBuilders.gold(page)
     local deSkill = A.Drop("Disenchant needs my skill", SKILL, "deSkill",
         "When Disenchant only counts if your own Enchanting skill is high enough. "
         .. "\"Only for soulbound items\": others can be mailed to an alt or a friend, so they count either way.")
+    A.Head("Tooltip extras")
+    local craft = A.Check("Craft costs on recipes and crafted items", function() return D().craftCosts end,
+        function(v) D().craftCosts = v; G.UpdateCraftCosts() end,
+        "Any recipe in the game, also on characters without the profession: what the item sells for (best of "
+        .. "Auction, Vendor, Disenchant), what the materials cost and the profit per craft. Prices from Naowh's scan. "
+        .. "Works without Gold Icons and without Naowh's tooltip lines - turn off Naowh's Craft Costs so it isn't shown twice.")
+    local shift = A.Check("Shift swaps stack and per-item value", function() return D().tooltipShift end,
+        function(v) D().tooltipShift = v end,
+        "While Shift is held, the value line shows the other one: whole stack instead of per item, or the other way round. "
+        .. "\"Both\" stays both. Like Naowh's \"Shift Swaps Stack Prices\".")
 
     -------------------------------------------------------------------------
     -- Right: where it shows
@@ -233,6 +243,9 @@ function ns.pageBuilders.gold(page)
     Rule(spacer, function() return D().tooltipMode ~= "off" end, TIPOFF)
     Rule(tipAge, function() return D().tooltipMode ~= "off" end, TIPOFF)
     Rule(tipValue, function() return D().tooltipMode == "bottomline" end, "Inactive: only for \"Last line, with value\".")
+    craft:SetActiveWhen(function() return G.CraftCostsAvailable() end, "Inactive: needs Naowh Forever (The Market and Professions).")
+    Rule(shift, function() return D().tooltipMode == "bottomline" and D().tooltipValue ~= "both" end,
+        "Inactive: only for \"Last line, with value\" with \"Whole stack\" or \"Per item\".")
     Rule(catDrop, function() return G.CategoriesSupported() end, "Inactive: needs EllesmereUI Bags.")
 
     function page:Refresh()
