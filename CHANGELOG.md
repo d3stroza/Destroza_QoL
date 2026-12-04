@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.40.0
+- Gold Icons: "Holding Shift" is a choice now - "Shows stack and per item" (new default: both values while Shift is held), "Swaps stack / per item" (like before) or "Does nothing".
+- Craft costs: new "Show craft costs" - Always, or only while Shift / Ctrl / Alt is held. Then recipes and crafted items just say "Hold Shift for craft costs".
+
 ## v1.39.0
 - Gold Icons: new option "No Auction House for green BoE gear" (off by default). Green (uncommon) gear that binds when equipped then never gets the Auction House - the icon and tooltip show the best of Vendor and Disenchant instead. Other items are not affected.
 

@@ -23,6 +23,9 @@ local TIP = { { "off", "Off" }, { "bottomline", "Last line, with value" }, { "to
     { "topright", "Top right corner" }, { "bottomright", "Bottom right corner" } }
 local VALUE = { { "stack", "Whole stack" }, { "each", "Per item" }, { "both", "Both" } }
 local MARGIN = { { "item", "Per item" }, { "stack", "Per full stack" } }
+local SHIFT = { { "both", "Shows stack and per item" }, { "swap", "Swaps stack / per item" }, { "off", "Does nothing" } }
+local CRAFTKEY = { { "always", "Always" }, { "shift", "While Shift is held" }, { "ctrl", "While Ctrl is held" },
+    { "alt", "While Alt is held" } }
 local CATS = { { "off", "Off" }, { "view", "Own view \"Gold\"" }, { "inline", "Extra categories" } }
 
 local function Icon(method, size)
@@ -198,10 +201,13 @@ function ns.pageBuilders.gold(page)
         "Any recipe in the game, also on characters without the profession: what the item sells for (best of "
         .. "Auction, Vendor, Disenchant), what the materials cost and the profit per craft. Prices from Naowh's scan. "
         .. "Works without Gold Icons and without Naowh's tooltip lines - turn off Naowh's Craft Costs so it isn't shown twice.")
-    local shift = A.Check("Shift swaps stack and per-item value", function() return D().tooltipShift end,
-        function(v) D().tooltipShift = v end,
-        "While Shift is held, the value line shows the other one: whole stack instead of per item, or the other way round. "
-        .. "\"Both\" stays both. Like Naowh's \"Shift Swaps Stack Prices\".")
+    local craftKey = A.Drop("Show craft costs", CRAFTKEY, "craftCostsKey",
+        "Always, or only while a key is held - then the tooltip just says \"Hold Shift for craft costs\" "
+        .. "on recipes and crafted items. Shift also changes the value line (Holding Shift).")
+    local shift = A.Drop("Holding Shift", SHIFT, "shiftValue",
+        "What the value line does while Shift is held. \"Shows stack and per item\": both values, e.g. "
+        .. "83g 22s (13s 87c each). \"Swaps\": the other one of whole stack / per item, like Naowh's "
+        .. "\"Shift Swaps Stack Prices\". Set \"Value for stacks\" to Whole stack or Per item for this to matter.")
 
     -------------------------------------------------------------------------
     -- Right: where it shows
@@ -250,6 +256,8 @@ function ns.pageBuilders.gold(page)
     end
     Prev(tipAge, "age")
     Prev(craft, "craft")
+    Prev(craftKey, "craft")
+    W.SubOption(craftKey, function() return D().craftCosts end)
 
     -- sub-options: hidden while the option above them is off (W.SubOption)
     local slotsOn = function() return D().showOnSlots end

@@ -65,8 +65,10 @@ local DEFAULTS = {
         tooltipSpacer = true,
         tooltipAge    = true,        -- "Last scan 11m ago" under the line (auction prices)
         tooltipValue  = "stack",     -- "stack", "each", "both"
-        tooltipShift  = true,        -- Shift held: whole stack <-> per item (like Naowh's Shift Swaps Stack Prices)
+        tooltipShift  = true,        -- (before v1.40: on/off of the Shift swap - see shiftValue)
+        shiftValue    = "both",      -- Shift held on the value line: "off", "swap" (stack <-> per item), "both"
         craftCosts    = true,        -- tooltip: what crafting an item costs and gains (any recipe, needs Naowh)
+        craftCostsKey = "always",    -- craft costs shown "always" or only while "shift" / "ctrl" / "alt" is held
         categoryMode  = "view",      -- "off", "view", "inline"
     },
     rxpMacroGuard = true,    -- RestedXP: no duplicate RXPTargeting macro after login
@@ -122,6 +124,8 @@ f:SetScript("OnEvent", function(self, event, arg1)
         if gold then
             if gold.minValueOn == nil then gold.minValueOn = (gold.minValue or 0) > 0 end
             if gold.auctionMarginOn == nil then gold.auctionMarginOn = (gold.auctionMargin or 0) > 0 end
+            -- v1.40: the Shift switch became a choice; switched off stays off
+            if gold.shiftValue == nil and gold.tooltipShift == false then gold.shiftValue = "off" end
         end
         Fill(Destroza_QoLDB, DEFAULTS)
         ns.db = Destroza_QoLDB

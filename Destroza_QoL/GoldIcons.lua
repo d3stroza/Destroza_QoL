@@ -389,7 +389,11 @@ end
 local SWAPPED = { stack = "each", each = "stack" }
 local function StackMode(d)
     local mode = d.tooltipValue
-    if d.tooltipShift and IsShiftKeyDown() then return SWAPPED[mode] or mode end
+    local key = d.shiftValue or "both"
+    if key ~= "off" and IsShiftKeyDown() then
+        if key == "both" then return "both" end
+        return SWAPPED[mode] or mode
+    end
     return mode
 end
 
@@ -643,11 +647,30 @@ local function AddCraftLines(tooltip, id)
     end
 end
 
+-- Craft costs only while a key is held (option): bag tooltips are built
+-- again five times a second, so they follow the key; others show a hint.
+local KEY_DOWN = { shift = IsShiftKeyDown, ctrl = IsControlKeyDown, alt = IsAltKeyDown }
+local KEY_NAME = { shift = "Shift", ctrl = "Ctrl", alt = "Alt" }
 local function OnCraftTooltip(tooltip, data)
-    if not db().craftCosts then return end
+    local d = db()
+    if not d.craftCosts then return end
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
     local id = data and data.id
     if not id or (issecretvalue and issecretvalue(id)) then return end
+    local key = d.craftCostsKey or "always"
+    local down = KEY_DOWN[key]
+    if down and not down() then
+        -- only a hint, and only on items that have craft costs
+        local crafts = MarketCrafts()
+        if not crafts then return end
+        local ok, q = pcall(crafts.Teaches, id)
+        if not (ok and q) then ok, q = pcall(crafts.Cost, id) end
+        if ok and q then
+            tooltip:AddLine("Hold " .. KEY_NAME[key] .. " for craft costs", 0.5, 0.5, 0.5)
+            tooltip:Show()
+        end
+        return
+    end
     AddCraftLines(tooltip, id)
 end
 
