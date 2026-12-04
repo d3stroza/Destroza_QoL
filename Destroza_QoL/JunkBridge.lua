@@ -305,6 +305,15 @@ local function NaowhToggle(id, bag, slot)
     local nf = _G.NaowhForever
     local bank, scrap = nf.BankMarker, nf.ScrapMarker
     local link = GetContainerItemLink(bag, slot) or ("item:" .. id)
+    -- Alt with Trash on: an item Naowh won't call junk (no sell price, quest
+    -- item ...) is marked / unmarked as Trash here - also while Naowh's Bank
+    -- Marker is off, where Naowh's own click would only say "can't be junk".
+    if Intent() == "junk" and db().trash then
+        local m = Marks()
+        if m and m[id] then Toggle(id, link) return end
+        local ok, refused = pcall(scrap.Refusal, id, bag, slot)
+        if ok and refused and not (bank.IsMarked and bank.IsMarked(id)) then Toggle(id, link) return end
+    end
     if bank.On() then
         if bank.IsMarked(id) then
             bank.Clear(id, link)
@@ -319,6 +328,10 @@ local function NaowhToggle(id, bag, slot)
 end
 
 local function BaganatorSlotClick(button, mouse)
+    if db().debug and (IsAltKeyDown() or IsControlKeyDown()) then
+        print(TAG .. ("click: %s, wrapped %s, bag %s slot %s"):format(tostring(mouse), tostring(wrapped),
+            tostring(button.GetBagID and button:GetBagID()), tostring(button:GetID())))
+    end
     if not wrapped or mouse ~= "LeftButton" or IsShiftKeyDown() or GetCursorInfo() then return end
     local nf = _G.NaowhForever
     local bank, scrap = nf and nf.BankMarker, nf and nf.ScrapMarker

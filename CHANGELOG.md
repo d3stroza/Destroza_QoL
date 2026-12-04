@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.38.3
+- Fix: Alt-click marks / unmarks Trash on items Naowh won't call junk (no sell price, quest items ...) also while Naowh's Bank Marker is off - before, Naowh only said "can't be junk".
+- For troubleshooting: `/run Destroza_QoLDB.junk.debug = true` prints every Alt/Ctrl-click on a Baganator bag slot.
+
 ## v1.38.2
 - Every module starts on its own at login: one that fails can no longer stop the rest (the minimap button, Junk/Trash marking ...). Its error is printed to the chat.
 
