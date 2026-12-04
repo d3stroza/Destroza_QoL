@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.39.0
+- Gold Icons: new option "No Auction House for green BoE gear" (off by default). Green (uncommon) gear that binds when equipped then never gets the Auction House - the icon and tooltip show the best of Vendor and Disenchant instead. Other items are not affected.
+
 ## v1.38.4
 - Removed Destroza QoL's own click hook on Baganator bag slots (v1.36.2, v1.38.3): it didn't catch the clicks. Alt/Ctrl-click marking in Baganator works through Naowh's own hook - keep Naowh's "Naowh Forever Junk" icon in one of Baganator's icon corners.
 

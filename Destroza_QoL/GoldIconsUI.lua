@@ -172,6 +172,10 @@ function ns.pageBuilders.gold(page)
         "Grey items only sell to a vendor anyway.")
     local bound = A.Check("Not on soulbound items", function() return D().hideSoulbound end, function(v) D().hideSoulbound = v end,
         "Soulbound items can't go to the Auction House.")
+    local greenBoE = A.Check("No Auction House for green BoE gear", function() return D().noAuctionGreenBoE end,
+        function(v) D().noAuctionGreenBoE = v end,
+        "Green (uncommon) gear that binds when equipped never gets the Auction House: the best of Vendor and "
+        .. "Disenchant is shown instead. Other items are not affected.")
     A.Space(6)
     local minV = A.Money("Only items worth at least", function() return D().minValue end,
         function(v) D().minValue = v end, "Cheaper items get no icon.", "minValueOn")
@@ -231,7 +235,7 @@ function ns.pageBuilders.gold(page)
     local function On() return D().enabled end
     local OFF = "Inactive: Gold Icons are off."
     for _, w in pairs(shows) do w:SetActiveWhen(On, OFF) end
-    for _, w in ipairs({ grey, bound, minV, margin, slots, tipMode }) do w:SetActiveWhen(On, OFF) end
+    for _, w in ipairs({ grey, bound, greenBoE, minV, margin, slots, tipMode }) do w:SetActiveWhen(On, OFF) end
     local function Rule(w, fn, reason)
         w:SetActiveWhen(function()
             if not On() then w.inactiveReason = OFF; return false end
@@ -241,7 +245,7 @@ function ns.pageBuilders.gold(page)
     end
     for _, w in pairs(shows) do Prev(w, "slot") end
     for _, w in ipairs({ slots, onlyDE, enchOnly, corner, size }) do Prev(w, "slot") end
-    for _, w in ipairs({ tipMode, tipSize, spacer, tipValue, shift, grey, bound, minV, margin, marginMode, deSkill }) do
+    for _, w in ipairs({ tipMode, tipSize, spacer, tipValue, shift, grey, bound, greenBoE, minV, margin, marginMode, deSkill }) do
         Prev(w, "value")
     end
     Prev(tipAge, "age")

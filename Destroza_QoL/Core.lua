@@ -48,6 +48,7 @@ local DEFAULTS = {
         show          = { vendor = true, auction = true, disenchant = true },
         hideGrey      = true,
         hideSoulbound = false,
+        noAuctionGreenBoE = false,   -- green BoE gear: never Auction House (best of Vendor / Disenchant)
         deSkill       = "bound",     -- "bound", "always", "never"
         minValueOn    = false,
         minValue      = 0,           -- copper

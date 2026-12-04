@@ -107,8 +107,16 @@ local pending = {}    -- [itemID] = true: item data not loaded yet, not judged
 -- disenchant). The auction house must pay more than our own margin (per item
 -- or per full stack, after the 5% cut) to beat a vendor; below that it ranks
 -- just under the vendor, so disenchanting can still win.
-local function Highest(values, link)
+-- Green (uncommon) gear that binds when equipped and isn't bound yet
+local function GreenBoE(link, isBound)
+    if isBound then return false end
+    local _, _, quality, _, _, _, _, _, equipLoc, _, _, _, _, bindType = GetItemInfo(link)
+    return quality == 2 and equipLoc ~= nil and equipLoc ~= "" and bindType == 2
+end
+
+local function Highest(values, link, isBound)
     local d = db()
+    local skipAuction = d.noAuctionGreenBoE and GreenBoE(link, isBound)
     local margin = d.auctionMarginOn and (d.auctionMargin or 0) or 0
     if margin > 0 and d.marginMode == "stack" then
         local stack = select(8, GetItemInfo(link))
@@ -117,7 +125,7 @@ local function Highest(values, link)
     local best, bestValue
     for _, m in ipairs(G.METHODS) do
         local v = values[m]
-        if type(v) == "number" and v > 0 then
+        if type(v) == "number" and v > 0 and not (m == "auction" and skipAuction) then
             local score = v
             if m == "auction" and margin > 0 then
                 local vendor = values.vendor or 0
@@ -144,7 +152,7 @@ local function BestMethod(link, count, isBound)
         end
         local ok, values = pcall(NaowhValues, link, itemID, isBound)
         if not ok or not values then values = AuctionatorValues(link, isBound) end
-        local best = Highest(values, link)
+        local best = Highest(values, link, isBound)
         hit = { best = best, values = values }
         cache[key] = hit
     end
