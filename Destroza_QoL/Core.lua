@@ -130,29 +130,43 @@ f:SetScript("OnEvent", function(self, event, arg1)
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
         self:UnregisterEvent("PLAYER_LOGIN")
-        if ns.InitAutoInvite then ns.InitAutoInvite() end
-        if ns.InitAutoRole then ns.InitAutoRole() end
-        if ns.Gold then ns.Gold.Init() end
-        if ns.FastLoot then ns.FastLoot.Init() end
-        if ns.Junk then ns.Junk.Init() end
-        if ns.BagWorth then ns.BagWorth.Init() end
-        if ns.SingleBuy then ns.SingleBuy.Init() end
-        if ns.AHFavorites then ns.AHFavorites.Init() end
-        if ns.InitXPReset then ns.InitXPReset() end
-        if ns.DPSSwap then ns.DPSSwap.Init() end
-        if ns.BGDeathSound then ns.BGDeathSound.Init() end
-        if ns.BGRez then ns.BGRez.Init() end
-        if ns.Requests then ns.Requests.Init() end
-        if ns.DuoLoot then ns.DuoLoot.Init() end
-        if ns.Notes then ns.Notes.Init() end
-        if ns.BGClassColors then ns.BGClassColors.Init() end
-        if ns.ProfCooldowns then ns.ProfCooldowns.Init() end
-        if ns.PullXP then ns.PullXP.Init() end
-        if ns.CamWatch then ns.CamWatch.Init() end
-        if ns.ItemRackSkin then ns.ItemRackSkin.Init() end
-        if ns.MoveMatches then ns.MoveMatches.Init() end
-        if ns.BaganatorLook then ns.BaganatorLook.Init() end
-        if ns.BoHRoute then ns.BoHRoute.Init() end
-        if ns.InitMinimap then ns.InitMinimap() end
+        -- Every module starts on its own: one that fails can't stop the rest
+        -- (the minimap button, marking ...). Its error goes to the chat.
+        local function Start(name, fn)
+            if not fn then
+                print("|cffffd200Destroza QoL:|r " .. name .. " is missing - a file of the addon failed to load (see the Lua error).")
+                return
+            end
+            local ok, err = xpcall(fn, function(e) return debugstack and (tostring(e) .. "\n" .. debugstack(2, 6, 0)) or tostring(e) end)
+            if not ok then
+                print("|cffffd200Destroza QoL:|r " .. name .. " could not start - please send this to the author:")
+                print("|cffff5555" .. tostring(err):gsub("\n", " | ") .. "|r")
+                if geterrorhandler then pcall(geterrorhandler(), err) end
+            end
+        end
+        Start("InitAutoInvite", ns.InitAutoInvite)
+        Start("InitAutoRole", ns.InitAutoRole)
+        Start("Gold.Init", ns.Gold and ns.Gold.Init)
+        Start("FastLoot.Init", ns.FastLoot and ns.FastLoot.Init)
+        Start("Junk.Init", ns.Junk and ns.Junk.Init)
+        Start("BagWorth.Init", ns.BagWorth and ns.BagWorth.Init)
+        Start("SingleBuy.Init", ns.SingleBuy and ns.SingleBuy.Init)
+        Start("AHFavorites.Init", ns.AHFavorites and ns.AHFavorites.Init)
+        Start("InitXPReset", ns.InitXPReset)
+        Start("DPSSwap.Init", ns.DPSSwap and ns.DPSSwap.Init)
+        Start("BGDeathSound.Init", ns.BGDeathSound and ns.BGDeathSound.Init)
+        Start("BGRez.Init", ns.BGRez and ns.BGRez.Init)
+        Start("Requests.Init", ns.Requests and ns.Requests.Init)
+        Start("DuoLoot.Init", ns.DuoLoot and ns.DuoLoot.Init)
+        Start("Notes.Init", ns.Notes and ns.Notes.Init)
+        Start("BGClassColors.Init", ns.BGClassColors and ns.BGClassColors.Init)
+        Start("ProfCooldowns.Init", ns.ProfCooldowns and ns.ProfCooldowns.Init)
+        Start("PullXP.Init", ns.PullXP and ns.PullXP.Init)
+        Start("CamWatch.Init", ns.CamWatch and ns.CamWatch.Init)
+        Start("ItemRackSkin.Init", ns.ItemRackSkin and ns.ItemRackSkin.Init)
+        Start("MoveMatches.Init", ns.MoveMatches and ns.MoveMatches.Init)
+        Start("BaganatorLook.Init", ns.BaganatorLook and ns.BaganatorLook.Init)
+        Start("BoHRoute.Init", ns.BoHRoute and ns.BoHRoute.Init)
+        Start("InitMinimap", ns.InitMinimap)
     end
 end)

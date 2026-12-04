@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.38.2
+- Every module starts on its own at login: one that fails can no longer stop the rest (the minimap button, Junk/Trash marking ...). Its error is printed to the chat.
+
 ## v1.38.1
 - Scrolling pages: the content always takes the full width of the page, also on the first show.
 
