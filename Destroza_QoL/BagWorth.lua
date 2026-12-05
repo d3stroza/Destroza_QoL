@@ -243,8 +243,11 @@ local function FindBaganator()
     if not _G.Baganator then return false end
     local found = false
     for k, v in pairs(_G) do
-        if type(k) == "string" and type(v) == "table" and k:find("^Baganator_%a+ViewBackpackViewFrame")
-            and v.HookScript and v.IsShown and bagaFrames[v] == nil then
+        -- only the windows themselves ("...ViewFrame" + lower-case skin name), not
+        -- their named children such as "...ViewFrameellesmereuiIconQuestTexture"
+        if type(k) == "string" and type(v) == "table" and k:find("^Baganator_%a+ViewBackpackViewFrame%l*$")
+            and v.HookScript and v.IsShown and v.IsObjectType and v:IsObjectType("Frame")
+            and bagaFrames[v] == nil then
             bagaFrames[v] = false   -- false: not hooked yet
             found = true
         end

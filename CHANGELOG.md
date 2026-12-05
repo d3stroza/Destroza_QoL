@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.42.1
+- Fix: Lua error "Wrong object type for function" in Bag Worth (BagWorth.lua:312) with Baganator. Looking for Baganator's bag windows by name also caught their named children (e.g. a texture called "...BackpackViewFrameellesmereuiIconQuestTexture") and tried to put the card on it. Only the windows themselves count now - same for the bank window next to Naowh's panel.
+
 ## v1.42.0
 - Smart search in the options window and in Item Notes: every word you type must be there, in any order, as the start of a word or (from 3 letters) anywhere in it. Case and punctuation don't matter. The options search also looks at the tooltips and page names; hits in an option's name come first.
 

@@ -300,8 +300,8 @@ local function BaganatorBankFrame()
     if not _G.Baganator then return nil end
     for f in pairs(bagaBank) do if f:IsVisible() then return f end end
     for k, v in pairs(_G) do
-        if type(k) == "string" and type(v) == "table" and k:find("^Baganator_%a+ViewBankViewFrame")
-            and v.IsVisible then
+        if type(k) == "string" and type(v) == "table" and k:find("^Baganator_%a+ViewBankViewFrame%l*$")
+            and v.IsVisible and v.IsObjectType and v:IsObjectType("Frame") then
             bagaBank[v] = true
         end
     end
