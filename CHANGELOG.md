@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.41.0
+- Craft costs: new "List the materials" (on by default) - one line per reagent under "Materials" with the count a craft needs, what that costs (Naowh's buy price, Auction House or vendor) and how many are in your bags. Handy for buying them on a character without the profession.
+
 ## v1.40.0
 - Gold Icons: "Holding Shift" is a choice now - "Shows stack and per item" (new default: both values while Shift is held), "Swaps stack / per item" (like before) or "Does nothing".
 - Craft costs: new "Show craft costs" - Always, or only while Shift / Ctrl / Alt is held. Then recipes and crafted items just say "Hold Shift for craft costs".

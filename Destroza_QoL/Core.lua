@@ -68,6 +68,7 @@ local DEFAULTS = {
         tooltipShift  = true,        -- (before v1.40: on/off of the Shift swap - see shiftValue)
         shiftValue    = "both",      -- Shift held on the value line: "off", "swap" (stack <-> per item), "both"
         craftCosts    = true,        -- tooltip: what crafting an item costs and gains (any recipe, needs Naowh)
+        craftMats     = true,        -- craft costs: one line per reagent (count, cost, in bags)
         craftCostsKey = "always",    -- craft costs shown "always" or only while "shift" / "ctrl" / "alt" is held
         categoryMode  = "view",      -- "off", "view", "inline"
     },

@@ -201,6 +201,11 @@ function ns.pageBuilders.gold(page)
         "Any recipe in the game, also on characters without the profession: what the item sells for (best of "
         .. "Auction, Vendor, Disenchant), what the materials cost and the profit per craft. Prices from Naowh's scan. "
         .. "Works without Gold Icons and without Naowh's tooltip lines - turn off Naowh's Craft Costs so it isn't shown twice.")
+    local craftMats = A.Check("List the materials", function() return D().craftMats end,
+        function(v) D().craftMats = v end,
+        "Under \"Materials\": one line per reagent with how many a craft needs, what they cost (Naowh's buy price, "
+        .. "Auction House or vendor) and how many you have in your bags - handy for buying them on a character "
+        .. "without the profession.", 16)
     local craftKey = A.Drop("Show craft costs", CRAFTKEY, "craftCostsKey",
         "Always, or only while a key is held - then the tooltip just says \"Hold Shift for craft costs\" "
         .. "on recipes and crafted items. Shift also changes the value line (Holding Shift).")
@@ -257,6 +262,9 @@ function ns.pageBuilders.gold(page)
     Prev(tipAge, "age")
     Prev(craft, "craft")
     Prev(craftKey, "craft")
+    Prev(craftMats, "craft")
+    craftMats:SetActiveWhen(function() return D().craftCosts end, "Inactive: Craft costs are off.")
+    W.SubOption(craftMats)
     W.SubOption(craftKey, function() return D().craftCosts end)
 
     -- sub-options: hidden while the option above them is off (W.SubOption)

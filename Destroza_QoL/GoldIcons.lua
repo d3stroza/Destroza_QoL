@@ -604,9 +604,31 @@ G.CraftCostsAvailable = function()
     return c and c.Teaches and c.Cost and true or false
 end
 
+-- One line per reagent under "Materials": count, name, what that many cost
+-- (Naowh's buy price: Auction House or vendor) and how many are in the bags.
+local function MaterialLines(tooltip, spell)
+    local nf = _G.NaowhForever
+    local P = nf and nf.Professions
+    local need = P and P.RecipeReagents and spell and P.RecipeReagents[spell]
+    local shop = P and P.Shopping
+    if type(need) ~= "table" then return end
+    for i = 1, #need, 2 do
+        local id, per = need[i], need[i + 1] or 1
+        local name = C_Item.GetItemNameByID(id) or ("item " .. id)
+        local have = C_Item.GetItemCount and C_Item.GetItemCount(id) or 0
+        local buy = shop and shop.BuyPrice and shop.BuyPrice(id)
+        local vendor = shop and shop.VendorPrice and shop.VendorPrice(id)
+        local right = buy and (Money(buy * per) .. (vendor and "  |cff999999vendor|r" or "")) or "|cff999999no price|r"
+        local left = ("      %dx %s"):format(per, name)
+        if have > 0 then left = left .. ("  |cff40c040(%d in bags)|r"):format(have) end
+        tooltip:AddDoubleLine(left, right, 0.7, 0.7, 0.7, 0.9, 0.9, 0.9)
+    end
+end
+
 local function CraftLines(tooltip, quote, head, headRight)
     -- quote is Naowh's reused table: read it now
     local cost, sale, profit, outlet = quote.cost, quote.sale, quote.profit, quote.outlet
+    local spell = quote.recipe
     if db().tooltipSpacer then tooltip:AddLine(" ") end
     tooltip:AddDoubleLine(head, headRight or "", 1, 0.82, 0, 1, 1, 1)
     if sale then
@@ -615,6 +637,7 @@ local function CraftLines(tooltip, quote, head, headRight)
     end
     if cost then
         tooltip:AddDoubleLine("  Materials", Money(cost), 0.8, 0.8, 0.8, 1, 1, 1)
+        if db().craftMats then MaterialLines(tooltip, spell) end
         if profit then
             local up = profit >= 0
             tooltip:AddDoubleLine(up and "  Profit per craft" or "  Loss per craft", Money(math.abs(profit)),
@@ -622,6 +645,7 @@ local function CraftLines(tooltip, quote, head, headRight)
         end
     else
         tooltip:AddLine("  Materials not all scanned", 0.6, 0.6, 0.6)
+        if db().craftMats then MaterialLines(tooltip, spell) end
     end
 end
 
