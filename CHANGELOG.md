@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.42.0
+- Smart search in the options window and in Item Notes: every word you type must be there, in any order, as the start of a word or (from 3 letters) anywhere in it. Case and punctuation don't matter. The options search also looks at the tooltips and page names; hits in an option's name come first.
+
 ## v1.41.0
 - Craft costs: new "List the materials" (on by default) - one line per reagent under "Materials" with the count a craft needs, what that costs (Naowh's buy price, Auction House or vendor) and how many are in your bags. Handy for buying them on a character without the profession.
 

@@ -410,10 +410,11 @@ local function BuildNotes(page)
     function items:Refresh(keepList)
         if not keepList then
             wipe(shown)
-            local q = (search:GetText() or ""):lower()
+            -- smart search (W.SearchMatch): item name and note text, any word order, word starts
+            local words = W.SearchWords(search:GetText() or "")
             for id, n in pairs(ns.db.itemNotes) do
                 local name = C_Item.GetItemInfo(id) or n.name or ("item " .. id)
-                if q == "" or name:lower():find(q, 1, true) or n.text:lower():find(q, 1, true) then
+                if #words == 0 or W.SearchMatch(words, W.SearchPrep(name .. " " .. (n.text or ""))) then
                     shown[#shown + 1] = { id = id, n = n, name = name }
                 end
             end

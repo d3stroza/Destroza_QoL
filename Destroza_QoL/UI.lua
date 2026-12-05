@@ -456,18 +456,24 @@ end
 local function PaintResults()
     local q = (searchBox:GetText() or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if q == "" then results:Hide(); return end
+    -- smart search (W.SearchMatch): every word, any order, word starts;
+    -- hits in the option's name rank above hits in its tooltip or section
+    local words = W.SearchWords(q)
     local hits = {}
     for _, e in ipairs(W.searchIndex) do
         if e.page and PAGE_NAME[e.page] then
-            local hay = (e.label .. " " .. (e.tip or "")):lower()
-            local inLabel = e.label:lower():find(q, 1, true)
-            if inLabel or hay:find(q, 1, true) then
-                hits[#hits + 1] = { e = e, rank = inLabel and 0 or 1 }
+            e.hayLabel = e.hayLabel or W.SearchPrep(e.label)
+            e.hayAll = e.hayAll or W.SearchPrep(e.label .. " " .. (e.tip or "") .. " " .. (PAGE_NAME[e.page] or ""))
+            local inLabel = W.SearchMatch(words, e.hayLabel)
+            local any = inLabel or W.SearchMatch(words, e.hayAll)
+            if any then
+                hits[#hits + 1] = { e = e, rank = inLabel and 0 or 1, score = any }
             end
         end
     end
     table.sort(hits, function(a, b)
         if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.score ~= b.score then return a.score > b.score end
         return a.e.label < b.e.label
     end)
     for i = 1, MAX_HITS do
