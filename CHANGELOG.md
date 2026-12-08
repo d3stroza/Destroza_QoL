@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.43.0
+- New (General > Campfire (Naowh)): "Hide at max level", on by default. Naowh's Campfire reminder (camp icon or bar) and its Camp Nearby alert are hidden on characters at max level, where rested XP is no use. Lower characters keep them; nothing in Naowh's settings changes. While Naowh's HUD Editor is unlocked they stay visible so you can move them.
+
 ## v1.42.1
 - Fix: Lua error "Wrong object type for function" in Bag Worth (BagWorth.lua:312) with Baganator. Looking for Baganator's bag windows by name also caught their named children (e.g. a texture called "...BackpackViewFrameellesmereuiIconQuestTexture") and tried to put the card on it. Only the windows themselves count now - same for the bank window next to Naowh's panel.
 

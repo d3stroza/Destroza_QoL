@@ -156,6 +156,14 @@ local function BuildGeneral(page)
         for i = #chars + 1, #pcRows do pcRows[i]:Hide() end
     end
 
+    L1.Space(10)
+    L1.Head("Campfire (Naowh)")
+    L1.Check("Hide at max level", function() return ns.db.campfireHide.maxLevel end,
+        function(v) ns.db.campfireHide.maxLevel = v; if ns.CampfireHide then ns.CampfireHide.Update() end end,
+        "Naowh's Campfire reminder (camp icon or bar) and the Camp Nearby alert are hidden on characters at max level - "
+        .. "rested XP is no use there. Characters below max level keep them as Naowh's settings say. "
+        .. "Nothing in Naowh's settings changes; while Naowh's HUD Editor is unlocked they stay visible to move them.")
+
     L2.Head("Routes")
     local boh = W.Button(col2, "Blood of Heroes route", 180, 22, function()
         if ns.BoHRoute then ns.BoHRoute.Toggle() end

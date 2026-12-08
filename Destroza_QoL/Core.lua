@@ -90,6 +90,7 @@ local DEFAULTS = {
     itemRackSkin = true,  -- ItemRack in the EllesmereUI look
     baga = { font = "Skin default", outline = "Outline", border = 0 }, -- Baganator: slot text font, quality border px (0 = skin)
     camWatch = { enabled = true, log = {} }, -- camera detective: who blocked right-click turning
+    campfireHide = { maxLevel = true }, -- Naowh's Campfire reminder hidden on max-level characters
     pullXP = { enabled = true, locked = false, mobs = true, classes = { MAGE = true, PALADIN = true } }, -- XP per Pull / Pulls to level texts (pos = where moved to)
     minimap = { hide = false, minimapPos = 200 },
     page = "general",
@@ -118,7 +119,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         -- account-wide settings profiles (Myslot strings etc. stay account data)
         DestrozaProfiles.Init({
             id = "qol", title = "Destroza QoL", addon = ADDON,
-            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "ahFavSync", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip", "duoLoot" },
+            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "ahFavSync", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip", "duoLoot", "campfireHide" },
         }, Destroza_QoLDB)
         -- money settings got an on/off switch: on if a value was set before
         local gold = Destroza_QoLDB.gold
@@ -173,6 +174,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Start("MoveMatches.Init", ns.MoveMatches and ns.MoveMatches.Init)
         Start("BaganatorLook.Init", ns.BaganatorLook and ns.BaganatorLook.Init)
         Start("BoHRoute.Init", ns.BoHRoute and ns.BoHRoute.Init)
+        Start("CampfireHide.Init", ns.CampfireHide and ns.CampfireHide.Init)
         Start("InitMinimap", ns.InitMinimap)
     end
 end)
