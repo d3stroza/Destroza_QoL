@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Destroza QoL - Myslot
 ## Notes: Myslot core for Destroza QoL (action bars, key bindings, macros). Loads only when Destroza QoL needs it - leave it enabled.
-## Author: Gerrit
+## Author: d3stroza
 ## Version: 1.0.0
 ## LoadOnDemand: 1
 ## Dependencies: Destroza_QoL
