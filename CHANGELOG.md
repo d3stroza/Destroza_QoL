@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.44.0
+- New (General > Deadly Boss Mods): "Zoom timer bar icons", on by default. The spell icons on DBM's timer bars are zoomed in like every other icon of the UI (TexCoord 0.08), so the Blizzard border is cut off. DBM has no option for this; nothing in DBM's settings changes.
+
 ## v1.43.0
 - New (General > Campfire (Naowh)): "Hide at max level", on by default. Naowh's Campfire reminder (camp icon or bar) and its Camp Nearby alert are hidden on characters at max level, where rested XP is no use. Lower characters keep them; nothing in Naowh's settings changes. While Naowh's HUD Editor is unlocked they stay visible so you can move them.
 

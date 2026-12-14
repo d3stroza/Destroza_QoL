@@ -164,6 +164,13 @@ local function BuildGeneral(page)
         .. "rested XP is no use there. Characters below max level keep them as Naowh's settings say. "
         .. "Nothing in Naowh's settings changes; while Naowh's HUD Editor is unlocked they stay visible to move them.")
 
+    L1.Space(10)
+    L1.Head("Deadly Boss Mods")
+    L1.Check("Zoom timer bar icons", function() return ns.db.dbmIconZoom ~= false end,
+        function(v) ns.db.dbmIconZoom = v; if ns.DBMIconZoom then ns.DBMIconZoom.Update() end end,
+        "The spell icons on DBM's timer bars are zoomed in like every other icon of your UI - "
+        .. "the Blizzard border is cut off. DBM has no option for this; nothing in DBM's settings changes.")
+
     L2.Head("Routes")
     local boh = W.Button(col2, "Blood of Heroes route", 180, 22, function()
         if ns.BoHRoute then ns.BoHRoute.Toggle() end

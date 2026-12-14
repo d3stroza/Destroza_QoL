@@ -74,3 +74,56 @@ function M.Init()
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:SetScript("OnEvent", function() C_Timer.After(1, HookAll) end)
 end
+
+-------------------------------------------------------------------------------
+-- DBM timer bar icons zoomed in like every other icon of the UI (TexCoord
+-- 0.08): the Blizzard border of the spell icon is cut off. DBM has no option
+-- for it. Its bars are made by DBT:CreateBar and get their icon by
+-- bar:SetIcon - both hooked; nothing of DBM's settings changes.
+-------------------------------------------------------------------------------
+local Z = {}
+ns.DBMIconZoom = Z
+local ZOOM = 0.08
+
+local function ZoomBar(bar)
+    local f = bar and bar.frame
+    local name = f and f.GetName and f:GetName()
+    if not name then return end
+    local on = ns.db.dbmIconZoom ~= false
+    for i = 1, 2 do
+        local t = _G[name .. "BarIcon" .. i]
+        if t and t.SetTexCoord then
+            if on then t:SetTexCoord(ZOOM, 1 - ZOOM, ZOOM, 1 - ZOOM) else t:SetTexCoord(0, 1, 0, 1) end
+        end
+    end
+end
+
+local function AllBars()
+    local DBT = _G.DBT
+    if not (DBT and DBT.GetBarIterator and DBT.bars) then return end
+    for bar in DBT:GetBarIterator() do ZoomBar(bar) end
+end
+
+local protoHooked = false
+local function HookProto()
+    if protoHooked or not (_G.DBT and _G.DBT.bars) then return end
+    local bar = next(_G.DBT.bars)
+    local mt = bar and getmetatable(bar)
+    local proto = mt and type(mt.__index) == "table" and mt.__index
+    if proto and type(proto.SetIcon) == "function" then
+        protoHooked = true
+        hooksecurefunc(proto, "SetIcon", ZoomBar)
+    end
+end
+
+function Z.Update() AllBars() end
+
+function Z.Init()
+    local DBT = _G.DBT
+    if not (DBT and type(DBT.CreateBar) == "function") then return end
+    hooksecurefunc(DBT, "CreateBar", function()
+        HookProto()
+        AllBars()
+    end)
+    AllBars()
+end
