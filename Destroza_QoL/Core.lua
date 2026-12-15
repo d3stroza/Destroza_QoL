@@ -39,6 +39,8 @@ local DEFAULTS = {
         includeRules = true,  -- also Naowh's "Junk by rule" (Can't wear, Outlevelled)
         trash        = true,  -- own Trash marks (middle-click), per character
         splitKeys    = true,  -- Alt-click = Junk/Trash, Ctrl-click = Bank, again = unmark (off: Naowh's cycle)
+        markMode     = "click", -- "click": Alt/Ctrl-click (+ middle-click Trash); "keys": hotkeys over the hovered item
+        -- keyTrash, keyBank: the hotkeys (e.g. "DELETE", "INSERT"), unset by default
         autoSort     = true,  -- press EllesmereUI's Sort button when the bags open
         muteSortSound = true, -- no clean-up sound when sorting (auto or by hand)
     },

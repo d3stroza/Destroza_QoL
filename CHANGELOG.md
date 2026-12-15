@@ -1,5 +1,9 @@
 # Patch notes – Destroza QoL
 
+## v1.46.0
+- Junk Bridge: marking is one or the other now - "Mark items with: Alt- / Ctrl-click" or "Hotkeys over the item" (Bags & Loot > Junk). With hotkeys, Alt-/Ctrl-click (also Naowh's own marking cycle) and middle-click no longer mark anything; with clicks, the hotkeys do nothing.
+- The two hotkeys are set right there: click the button, press the key (Shift/Ctrl/Alt combinations work), right-click removes it. The Key Bindings menu entries still work too.
+
 ## v1.45.0
 - Junk Bridge: marking by key. Two new entries in Key Bindings > AddOns: "Mark hovered item: Junk / Trash" (what Alt-click does) and "Mark hovered item: Bank" (what Ctrl-click does); pressed again they unmark. They work on the item under the mouse in your bags or bank; with the mouse elsewhere the key does nothing. Alt-/Ctrl-click stay as they are.
 

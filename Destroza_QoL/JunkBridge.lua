@@ -187,6 +187,17 @@ local function Intent()
     if intent and intentAt == GetTime() then return intent end
 end
 local function Split() return db().splitKeys ~= false end
+-- Marking method (setting "markMode"): "click" = Alt/Ctrl-click (and middle-
+-- click for Trash), "keys" = two hotkeys over the hovered item. Only one of
+-- them works at a time.
+local function KeysMode() return db().markMode == "keys" end
+J.KeysMode = KeysMode
+local keyActive = false                    -- a hotkey is marking right now
+-- In hotkey mode a modifier click in the bags must not mark: every marking
+-- call Naowh makes while Alt or Ctrl is down (its click) is dropped.
+local function ClickBlocked()
+    return KeysMode() and not keyActive and (IsAltKeyDown() or IsControlKeyDown())
+end
 
 -- One click must toggle an item once. Naowh's own click hook (only there while
 -- its "Naowh Forever Junk" icon sits in a Baganator corner) and ours can both
@@ -212,7 +223,7 @@ local function WrapNaowh()
     local origScrapMark, origModifier = scrap.Modifier and scrap.Mark, scrap.Modifier
 
     scrap.Modifier = function(...)
-        if Split() then
+        if Split() and not KeysMode() then
             if IsControlKeyDown() and not IsAltKeyDown() then
                 intent, intentAt = "bank", GetTime()
                 return "ctrl"
@@ -227,6 +238,7 @@ local function WrapNaowh()
 
     -- Ctrl-click on an unmarked item: Naowh would mark it Junk - Bank instead
     scrap.Mark = function(id, link, ...)
+        if ClickBlocked() then return true end
         if Blocked(id) then return true end
         if Intent() == "bank" then
             local m = Marks()
@@ -239,6 +251,7 @@ local function WrapNaowh()
 
     -- Alt-click on a Bank item: unmark the bank, mark it Junk (or Trash)
     bank.Clear = function(id, link, ...)
+        if ClickBlocked() then return end
         if Blocked(id) then return end
         if Intent() == "junk" then
             origClear(id, nil)
@@ -252,6 +265,7 @@ local function WrapNaowh()
     end
 
     bank.Mark = function(id, link, ...)
+        if ClickBlocked() then return true end
         if Blocked(id) then return true end
         local m = Marks()
         local want = Intent()
@@ -284,8 +298,16 @@ local function WrapNaowh()
     end
     local origUnscrap = scrap.Unscrap
     scrap.Unscrap = function(id, ...)
+        if ClickBlocked() then return end
         if Blocked(id) then return end
         return origUnscrap(id, ...)
+    end
+    -- the Mail Marker sits in Naowh's same click cycle
+    local mail = nf.MailMarker
+    if mail and mail.Mark and mail.Clear then
+        local origMailMark, origMailClear = mail.Mark, mail.Clear
+        mail.Mark = function(...) if ClickBlocked() then return true end return origMailMark(...) end
+        mail.Clear = function(...) if ClickBlocked() then return end return origMailClear(...) end
     end
     wrapped = true
     return true
@@ -346,9 +368,17 @@ local function HoveredItem()
     return id, link
 end
 
+local DoKeyMark
 local function KeyMark(kind)
+    if not KeysMode() then return end
     local id, link, bag, slot = HoveredItem()
     if not id then return end
+    keyActive = true
+    local ok, err = pcall(DoKeyMark, kind, id, link, bag, slot)
+    keyActive = false
+    if not ok then geterrorhandler()(err) end
+end
+function DoKeyMark(kind, id, link, bag, slot)
     local nf = _G.NaowhForever
     local s, bank = Scrap(), nf and nf.BankMarker
     if not (s and WrapNaowh()) then
@@ -381,6 +411,24 @@ BINDING_NAME_DESTROZAQOL_MARKTRASH = "Mark hovered item: Junk / Trash"
 BINDING_NAME_DESTROZAQOL_MARKBANK = "Mark hovered item: Bank"
 function Destroza_QoL_MarkTrash() KeyMark("junk") end
 function Destroza_QoL_MarkBank() KeyMark("bank") end
+
+-- The keys set in Destroza QoL (Bags & Loot > Junk) are override bindings;
+-- the Key Bindings menu entries work too. Bindings can't change in combat:
+-- then they are set once it ends.
+local keyOwner = CreateFrame("Frame")
+function J.ApplyKeys()
+    if InCombatLockdown() then
+        keyOwner:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
+    keyOwner:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    ClearOverrideBindings(keyOwner)
+    if not KeysMode() then return end
+    local d = db()
+    if d.keyTrash then SetOverrideBinding(keyOwner, false, d.keyTrash, "DESTROZAQOL_MARKTRASH") end
+    if d.keyBank then SetOverrideBinding(keyOwner, false, d.keyBank, "DESTROZAQOL_MARKBANK") end
+end
+keyOwner:SetScript("OnEvent", function() J.ApplyKeys() end)
 
 local tipHooked = false
 local function HookTooltip()
@@ -522,7 +570,7 @@ local function Connect()
         if not listening then done = false end
     end
     if d.trash then HookTooltip() end
-    if (d.trash or d.splitKeys ~= false) and not WrapNaowh() then done = false end
+    if (d.trash or d.splitKeys ~= false or KeysMode()) and not WrapNaowh() then done = false end
     if _G.Baganator and not WrapBankPanel() then done = false end
     if d.autoSort and not HookSort() then done = false end
     return done
@@ -533,7 +581,8 @@ function J.Update()
     local d = db()
     UpdateSortSound()
     if d.muteSortSound then WrapSortHold() end
-    if d.trash then mouse:RegisterEvent("GLOBAL_MOUSE_DOWN") else mouse:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
+    if d.trash and not KeysMode() then mouse:RegisterEvent("GLOBAL_MOUSE_DOWN") else mouse:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
+    J.ApplyKeys()
     if not Connect() and not retry then
         -- EllesmereUI Bags or Naowh may finish setting up after us
         local tries = 0
@@ -549,5 +598,5 @@ function J.Init()
     -- left over from the earlier volume method
     if ns.db.sortMuteRestore then SetCVar("Sound_SFXVolume", ns.db.sortMuteRestore); ns.db.sortMuteRestore = nil end
     local d = db()
-    if d.enabled or d.trash or d.autoSort or d.muteSortSound or d.splitKeys ~= false or _G.Baganator then J.Update() end
+    if d.enabled or d.trash or d.autoSort or d.muteSortSound or d.splitKeys ~= false or KeysMode() or _G.Baganator then J.Update() end
 end

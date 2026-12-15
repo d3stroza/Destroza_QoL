@@ -158,11 +158,69 @@ function ns.pageBuilders.bags(page)
     B.Text("You mark junk with Naowh's Junk Marker (Alt-click in the bags). This puts those items into "
         .. "the Junk category of EllesmereUI Bags or Baganator, so they sit together and get sold with it.",
         W.DIM_A, 56)
+    -- Marking: either modifier clicks or two hotkeys over the hovered item
+    local MODES = { "Alt- / Ctrl-click", "Hotkeys over the item" }
+    local keysOn = function() return ns.db.junk.markMode == "keys" end
+    local clickOn = function() return not keysOn() end
+    B.DropRow({ "Mark items with", 190, MODES,
+        function() return keysOn() and MODES[2] or MODES[1] end,
+        function(v) ns.db.junk.markMode = (v == MODES[2]) and "keys" or "click"; ns.Junk.Update() end })
     local sg, ss = jk("splitKeys")
     B.Check("Alt-click = Junk, Ctrl-click = Bank", function() return sg() ~= false end, ss,
         "Alt-click marks Junk (or Trash, when Naowh won't call it junk), Ctrl-click marks Bank. "
         .. "Clicking again with the same key removes the mark. Off: Naowh's own cycle with its marking key "
-        .. "(unmarked > Junk > Bank > unmarked). Note: Ctrl-click on gear also opens the dressing room.")
+        .. "(unmarked > Junk > Bank > unmarked). Note: Ctrl-click on gear also opens the dressing room.", 16)
+        :SetActiveWhen(clickOn, "Inactive: marking is set to hotkeys.")
+
+    -- key capture: left-click, then press a key (modifiers allowed); Esc
+    -- cancels, right-click clears
+    local MODS = { LSHIFT = 1, RSHIFT = 1, LCTRL = 1, RCTRL = 1, LALT = 1, RALT = 1, LMETA = 1, RMETA = 1 }
+    local keyButtons = {}
+    local function KeyText(k) return k and (GetBindingText and GetBindingText(k) or k) or "|cff999999not set|r" end
+    local function KeyButton(label, field)
+        local b
+        b = B.Button("", 230, function(self, mouse)
+            if mouse == "RightButton" then
+                ns.db.junk[field] = nil
+                self.capturing = false; self:EnableKeyboard(false)
+                ns.Junk.ApplyKeys(); page:Refresh()
+                return
+            end
+            self.capturing = true
+            self.text:SetText("Press a key ... (Esc: cancel)")
+            self:EnableKeyboard(true)
+        end, "Left-click, then press the key (Shift / Ctrl / Alt combinations work). Right-click: remove the key.",
+            16, { when = keysOn })
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetScript("OnKeyDown", function(self, key)
+            if not self.capturing then self:SetPropagateKeyboardInput(true); return end
+            self:SetPropagateKeyboardInput(false)
+            if MODS[key] then return end
+            if key ~= "ESCAPE" then
+                local combo = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
+                    .. (IsShiftKeyDown() and "SHIFT-" or "") .. key
+                -- one key for one job
+                local other = field == "keyTrash" and "keyBank" or "keyTrash"
+                if ns.db.junk[other] == combo then ns.db.junk[other] = nil end
+                ns.db.junk[field] = combo
+                ns.Junk.ApplyKeys()
+            end
+            self.capturing = false
+            self:EnableKeyboard(false)
+            page:Refresh()
+        end)
+        b:EnableKeyboard(false)
+        b.Update = function(self)
+            if not self.capturing then self.text:SetText(label .. ":  " .. KeyText(ns.db.junk[field])) end
+        end
+        keyButtons[#keyButtons + 1] = b
+        return b
+    end
+    KeyButton("Junk / Trash key", "keyTrash")
+    KeyButton("Bank key", "keyBank")
+    B.Text("Point at an item in your bags or bank and press the key; again removes the mark. "
+        .. "With the mouse elsewhere the key does nothing. Alt-/Ctrl-click and middle-click don't mark then.",
+        W.DIM_A, 44, 16, { when = keysOn })
     g, s = jk("enabled")
     B.Check("Naowh junk into the Junk category", g, s,
         "EllesmereUI Bags: its Junk category. Baganator: the junk plugin \"Destroza QoL\" (Baganator settings > Junk; it is picked by itself when no other plugin is set).")
@@ -172,9 +230,10 @@ function ns.pageBuilders.bags(page)
         :SetActiveWhen(function() return ns.db.junk.enabled end, "Inactive: Naowh junk into the Junk category is off.")
     B.Space(6)
     g, s = jk("trash")
-    B.Check("Trash: middle-click an item in the bags", g, s,
+    B.Check("Trash marks (items Naowh won't call junk)", g, s,
         "For items Naowh won't call junk (no sell price, quest items, keys ...). Trash also goes into the Junk "
-        .. "category, only for this character. Nothing is sold or deleted. Middle-click again to unmark.")
+        .. "category, only for this character. Nothing is sold or deleted. Marked with middle-click or Alt-click "
+        .. "- or with the Junk / Trash hotkey when marking is set to hotkeys. Again to unmark.")
     local trashOn = function() return ns.db.junk.trash end
     local trashLine = B.Text("", 0.8, 24, 16, { when = trashOn })
     local clear = B.Button("Clear Trash", 120, function()
@@ -197,6 +256,7 @@ function ns.pageBuilders.bags(page)
 
     function page:Refresh()
         for _, w in ipairs(widgets) do if w.Update then w:Update() end end
+        for _, b in ipairs(keyButtons) do b:Update() end
         lootWarn:SetText(ns.FastLoot.OtherLooterLoaded()
             and (RED .. "SpeedyAutoLoot is still on - Fast Loot waits until you turn it off in the AddOns list.|r") or "")
         bagaNote:SetText(BL and BL.Available() and "Font: texts on the slots (count, item level, BoE). Size: Baganator settings > Icons."
