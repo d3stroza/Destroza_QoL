@@ -162,7 +162,7 @@ function ns.pageBuilders.bags(page)
     local MODES = { "Alt- / Ctrl-click", "Hotkeys over the item" }
     local keysOn = function() return ns.db.junk.markMode == "keys" end
     local clickOn = function() return not keysOn() end
-    B.DropRow({ "Mark items with", 190, MODES,
+    B.DropRow({ "Mark items with", 190, function() return MODES end,
         function() return keysOn() and MODES[2] or MODES[1] end,
         function(v) ns.db.junk.markMode = (v == MODES[2]) and "keys" or "click"; ns.Junk.Update() end })
     local sg, ss = jk("splitKeys")
