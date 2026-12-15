@@ -6,7 +6,8 @@
 -- 2. Trash marks: for items Naowh won't call junk (no sell price, quest items,
 --    keys ...): middle-click in the bags, per character.
 --    Marking keys: Alt-click = Junk / Trash, Ctrl-click = Bank, again = unmark
---    (or Naowh's own cycle).
+--    (or Naowh's own cycle). Also by key over the hovered item: Key Bindings
+--    > AddOns > Destroza QoL.
 -- 3. Auto sort: presses EllesmereUI's Sort button each time the bags open.
 -- Lightweight: hooks are set up only once a part is switched on, the
 -- middle-click listener only runs while Trash marks are on.
@@ -325,6 +326,61 @@ local function WrapBankPanel()
     besideWrapped = true
     return true
 end
+
+-------------------------------------------------------------------------------
+-- Marking by key over the hovered item (Key Bindings > AddOns > Destroza QoL):
+-- "Trash / Junk" does what Alt-click does, "Bank" what Ctrl-click does,
+-- pressed again unmarks. Only for an item in your bags (or bank); with the
+-- mouse elsewhere the key does nothing.
+-------------------------------------------------------------------------------
+local function HoveredItem()
+    if not (GameTooltip:IsShown() and GameTooltip.GetItem) then return end
+    local _, link = GameTooltip:GetItem()
+    local id = link and ItemIDOf(link)
+    if not id or (C_Item.GetItemCount(id, true) or 0) == 0 then return end
+    for bag = 0, (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4) do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+            if C_Container.GetContainerItemID(bag, slot) == id then return id, link, bag, slot end
+        end
+    end
+    return id, link
+end
+
+local function KeyMark(kind)
+    local id, link, bag, slot = HoveredItem()
+    if not id then return end
+    local nf = _G.NaowhForever
+    local s, bank = Scrap(), nf and nf.BankMarker
+    if not (s and WrapNaowh()) then
+        -- no Naowh marker: the key still toggles a Trash mark
+        if kind == "junk" and db().trash then Toggle(id, link) end
+        return
+    end
+    intent, intentAt = kind, GetTime()
+    local mail = nf.MailMarker
+    if mail and mail.HasMark and mail.HasMark(id) then mail.Clear(id, link); return end
+    local scrapped = s.IsScrap and s.IsScrap(id)
+    if bank and bank.On and bank.On() then
+        if bank.HasMark and bank.HasMark(id) then
+            bank.Clear(id, link)
+        elseif not (s.On and s.On()) or scrapped then
+            bank.Mark(id, link)
+        elseif not s.Mark(id, link, bag, slot) then
+            bank.Mark(id, link)
+        end
+    elseif kind == "junk" then
+        if scrapped then s.Unscrap(id, link)
+        elseif not s.Mark(id, link, bag, slot) then
+            local ok, refused = pcall(s.Refusal, id)
+            if ok and refused and db().trash then Toggle(id, link) end
+        end
+    end
+end
+
+BINDING_NAME_DESTROZAQOL_MARKTRASH = "Mark hovered item: Junk / Trash"
+BINDING_NAME_DESTROZAQOL_MARKBANK = "Mark hovered item: Bank"
+function Destroza_QoL_MarkTrash() KeyMark("junk") end
+function Destroza_QoL_MarkBank() KeyMark("bank") end
 
 local tipHooked = false
 local function HookTooltip()

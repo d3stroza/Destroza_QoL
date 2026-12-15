@@ -5,4 +5,10 @@
     <Binding name="DESTROZAQOL_NOTEWINDOWS" category="ADDONS">
         Destroza_QoL_NoteWindows()
     </Binding>
+    <Binding name="DESTROZAQOL_MARKTRASH" category="ADDONS">
+        Destroza_QoL_MarkTrash()
+    </Binding>
+    <Binding name="DESTROZAQOL_MARKBANK" category="ADDONS">
+        Destroza_QoL_MarkBank()
+    </Binding>
 </Bindings>

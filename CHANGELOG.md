@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.45.0
+- Junk Bridge: marking by key. Two new entries in Key Bindings > AddOns: "Mark hovered item: Junk / Trash" (what Alt-click does) and "Mark hovered item: Bank" (what Ctrl-click does); pressed again they unmark. They work on the item under the mouse in your bags or bank; with the mouse elsewhere the key does nothing. Alt-/Ctrl-click stay as they are.
+
 ## v1.44.0
 - New (General > Deadly Boss Mods): "Zoom timer bar icons", on by default. The spell icons on DBM's timer bars are zoomed in like every other icon of the UI (TexCoord 0.08), so the Blizzard border is cut off. DBM has no option for this; nothing in DBM's settings changes.
 
