@@ -1,7 +1,7 @@
 # Destroza QoL
 
 Lots of small quality-of-life features for **WoW Forever**, all configurable in the window (minimap button):
-Auto-Invite from whispers, Auto Role, Fast Loot, Junk Bridge, Bag Worth, Gold Icons, Myslot (export action bars/macros/key bindings), Character Setup, XP per Pull for AoE grinding, hiding profession cooldowns of selected characters, muting the BG death sound, and more.
+Auto-Invite from whispers, Auto Role, Fast Loot, Junk Bridge, Bag Worth, Gold Icons, Myslot (export action bars/macros/key bindings), Character Setup, XP per Pull for AoE grinding, hiding profession cooldowns of selected characters, muting the BG death sound, GearScore beside the item level (character sheet and inspect, GearScoreLite formula), and more.
 
 The release contains two folders: **Destroza_QoL** and **Destroza_QoL_Myslot** (only loaded when needed – keep both enabled).
 

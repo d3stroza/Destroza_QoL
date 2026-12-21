@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: Destroza QoL
-## Notes: Small quality-of-life features: Invite from Whispers, Auto Role (Protection Warrior -> Tank), Fast Loot, Junk Bridge (Naowh junk in the EllesmereUI Junk category), Bag Worth, Bars & Binds (action bars, key bindings, macros - strings compatible with Myslot), Character Setup (addon profiles, CVars), Gold Icons (best way to turn an item into gold), Notes (to-do lists per character, item notes in tooltips) and auto summon / blocking requests from strangers.
+## Notes: Small quality-of-life features: Invite from Whispers, Auto Role (Protection Warrior -> Tank), Fast Loot, Junk Bridge (Naowh junk in the EllesmereUI Junk category), Bag Worth, Bars & Binds (action bars, key bindings, macros - strings compatible with Myslot), Character Setup (addon profiles, CVars), Gold Icons (best way to turn an item into gold), Notes (to-do lists per character, item notes in tooltips) auto summon / blocking requests from strangers and GearScore beside the item level.
 ## Author: d3stroza
-## Version: 1.47.1
+## Version: 1.48.0
 ## SavedVariables: Destroza_QoLDB
 ## SavedVariablesPerCharacter: Destroza_QoLCharDB
 ## IconTexture: Interface\AddOns\Destroza_QoL\Media\icon
-## OptionalDeps: NaowhForever, NaowhForever_Training, NaowhForever_Market, NaowhForever_Professions, EllesmereUI, EllesmereUIBags, EllesmereUINameplates, Auctionator, NaowhForever_QoL, NaowhForever_Combat, ItemRack, Baganator, Syndicator
+## OptionalDeps: NaowhForever, NaowhForever_Training, NaowhForever_Market, NaowhForever_Professions, EllesmereUI, EllesmereUIBags, EllesmereUINameplates, Auctionator, NaowhForever_QoL, NaowhForever_Combat, ItemRack, Baganator, Syndicator, EllesmereUIBlizzardSkin
 
 DestrozaProfiles.lua
 Core.lua
@@ -43,6 +43,7 @@ MoveMatches.lua
 BoHRoute.lua
 CampfireHide.lua
 MountGear.lua
+GearScore.lua
 GoldIcons.lua
 GoldIconsUI.lua
 BagsUI.lua

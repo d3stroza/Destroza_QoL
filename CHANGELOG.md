@@ -1,5 +1,11 @@
 # Patch notes – Destroza QoL
 
+## v1.48.0
+- New (General > GearScore): "Show GearScore beside the item level", on by default. EllesmereUI's average item level on the character sheet and in the inspect window now reads e.g. "61.63  ·  GS 812", the GearScore in its quality color.
+- Same formula as GearScoreLite, TacoTip and GearScore Forever (item level, quality and slot; enchants and gems don't count; hunter weapons weighted like there), so your number matches what other players see on you.
+- Hover the line on the character sheet for the score of every slot.
+- Lightweight: nothing runs on its own. The score is only worked out when EllesmereUI updates its item level text (sheet open, gear changed, inspect data arrived). Needs EllesmereUI's Show Average Item Level.
+
 ## v1.47.1
 - Fixed: the "Mount set" and "Desert set" dropdowns (Auto > Mount Gear) were not inside the options window but loose on the screen behind it.
 

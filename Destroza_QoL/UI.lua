@@ -171,6 +171,17 @@ local function BuildGeneral(page)
         "The spell icons on DBM's timer bars are zoomed in like every other icon of your UI - "
         .. "the Blizzard border is cut off. DBM has no option for this; nothing in DBM's settings changes.")
 
+    L1.Space(10)
+    L1.Head("GearScore")
+    L1.Check("Show GearScore beside the item level", function() return ns.db.gearScore.enabled end,
+        function(v) ns.db.gearScore.enabled = v; if ns.GearScore then ns.GearScore.Update() end end,
+        "Adds the GearScore to EllesmereUI's average item level on the character sheet and in the inspect window "
+        .. "(e.g. \"61.63  ·  GS 812\"). Same formula as GearScoreLite, TacoTip and GearScore Forever, so it matches "
+        .. "what other players see. Hover the number on the character sheet for the score of every slot. "
+        .. "Needs EllesmereUI's Show Average Item Level.")
+        :SetActiveWhen(function() return ns.GearScore and ns.GearScore.Available() end,
+            "Inactive: EllesmereUI's Blizzard skin (EllesmereUIBlizzardSkin) is not loaded.")
+
     L2.Head("Routes")
     local boh = W.Button(col2, "Blood of Heroes route", 180, 22, function()
         if ns.BoHRoute then ns.BoHRoute.Toggle() end
