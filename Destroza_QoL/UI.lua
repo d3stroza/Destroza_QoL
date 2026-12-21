@@ -259,7 +259,7 @@ ns.pageBuilders.general = BuildGeneral
 -- battleground resurrection, damage meter switching
 -------------------------------------------------------------------------------
 local function BuildAuto(page)
-    local col1, _, L1, L2, checks = Columns(page)
+    local col1, col2, L1, L2, checks = Columns(page)
     local g, s
 
     L1.Head("Accept Group Invites")
