@@ -348,6 +348,62 @@ local function BuildAuto(page)
         function(v) ns.db.dpsSwap.enabled = v; if ns.DPSSwap then ns.DPSSwap.Update() end end,
         "EllesmereUI's damage meter windows that show Damage Done or DPS switch to Current when a fight starts "
         .. "and to Overall a second after it ends.")
+    L2.Space(10)
+    L2.Head("Mount Gear (ItemRack)")
+    local MG = ns.MountGear
+    local mgOn = function() return ns.db.mountGear.enabled end
+    L2.Check("Swap ItemRack sets while mounted", mgOn,
+        function(v) ns.db.mountGear.enabled = v; if MG then MG.Update() end end,
+        "While you ride, ItemRack puts on your mount set; in a Desert zone (Tanaris, Silithus, Desolace, Badlands, "
+        .. "The Barrens, Durotar, Thousand Needles, Blasted Lands ...) your desert set instead. Dismounting puts your "
+        .. "earlier gear back. Not in dungeons, raids, battlegrounds or on a flight path. Runs through ItemRack's own "
+        .. "event list as \"Destroza Mount Gear\" (leave that one switched off in ItemRack). Turn off ItemRack's own "
+        .. "Mounted event, or both swap.")
+        :SetActiveWhen(function() return MG and MG.Available() end, "Inactive: ItemRack is not loaded.")
+    -- one row: label + dropdown of this character's ItemRack sets
+    local function SetRow(label, key, extra, tip)
+        local h = CreateFrame("Frame", nil, col2)
+        h:SetHeight(22)
+        local t = W.Text(h, 11, 0.9)
+        t:SetPoint("TOPLEFT", 0, -4)
+        t:SetWidth(90)
+        t:SetJustifyH("LEFT")
+        t:SetText(label)
+        local dd = W.Dropdown(h, 200, function()
+            local list = {}
+            for _, x in ipairs(extra) do list[#list + 1] = x end
+            for _, n in ipairs(MG and MG.Sets() or {}) do list[#list + 1] = n end
+            return list
+        end, function()
+            local v = ns.db.mountGear[key]
+            if v and v ~= MG.NONE and v ~= MG.SAME and not (ItemRackUser and ItemRackUser.Sets and ItemRackUser.Sets[v]) then
+                return v .. " |cffff9933(no such set here)|r"
+            end
+            return v
+        end, function(v)
+            ns.db.mountGear[key] = v
+            if MG then MG.Check() end
+            page:Refresh()
+        end)
+        dd:SetPoint("TOPLEFT", 96, 0)
+        dd:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(label, 1, 1, 1)
+            GameTooltip:AddLine(tip, nil, nil, nil, true)
+            GameTooltip:Show()
+        end)
+        dd:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        checks[#checks + 1] = dd
+        W.Index(h, label, tip)
+        L2.Row(h, 28, 16, { when = mgOn })
+        return dd
+    end
+    SetRow("Mount set", "mountSet", { MG.NONE },
+        "The ItemRack set to wear while mounted outside Desert zones (e.g. your riding trinket and Carrot on a Stick). "
+        .. "None: nothing changes outside Desert zones. Sets are per character - one with this name is used on every character that has it.")
+    SetRow("Desert set", "desertSet", { MG.SAME, MG.NONE },
+        "The ItemRack set to wear while mounted in a Desert zone. Same as mount set: no difference in deserts. "
+        .. "None: nothing changes in Desert zones.")
 
     function page:Refresh()
         for _, c in ipairs(checks) do c:Update() end

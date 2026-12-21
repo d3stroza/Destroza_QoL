@@ -1,5 +1,11 @@
 # Patch notes – Destroza QoL
 
+## v1.47.0
+- New (Auto > Mount Gear (ItemRack)): "Swap ItemRack sets while mounted", off by default. While you ride, ItemRack puts on your mount set; in a Desert zone your desert set instead. Dismounting puts your earlier gear back. Not in dungeons, raids, battlegrounds or on a flight path.
+- Desert zones are the game's own Desert area group (the one the biome item effects use, same list as EllesmereUI's "Show Current Biome"): Tanaris, Silithus, Desolace, Badlands, The Barrens, Durotar, Thousand Needles, Blasted Lands, Orgrimmar and Ahn'Qiraj. No zone list to keep up to date, works in every client language.
+- Pick the two sets from your ItemRack sets ("Mount set", "Desert set"; defaults "Mounted" and "Desert"). Desert set can be "Same as mount set" or "None".
+- Runs through ItemRack's own event stack as the event "Destroza Mount Gear", so it layers with your other ItemRack events. It is no Script event: ItemRack deletes Script events for the whole account when a character that did not approve them logs out. Turn off ItemRack's own Mounted event, or both swap.
+
 ## v1.46.1
 - Fixed: the "Mark items with" dropdown (Bags & Loot > Junk) did not open.
 
