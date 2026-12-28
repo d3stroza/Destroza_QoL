@@ -2,7 +2,8 @@
 -- count, item level, BoE ...) and thickness of the item quality border.
 -- Works on top of any Baganator skin. Off ("Skin default") = nothing touched.
 -- Lightweight: Baganator tells us about every button it makes (its skin
--- listener); nothing runs while the bags are closed.
+-- listener); nothing runs while the bags are closed. Also keeps Baganator's
+-- item icons from staying grey after a lock is gone (always on).
 local _, ns = ...
 local W = ns.W
 
@@ -107,8 +108,69 @@ local function PaintBorder(button)
     end
 end
 
+-------------------------------------------------------------------------------
+-- Items that stay grey: the game locks items for a moment while gear is
+-- swapped or bags are sorted. Baganator remembers "was locked" from when it
+-- painted the slot, and every later refresh of the slot icons greys it again
+-- although the lock is long gone. So whenever an icon turns grey, the slot's
+-- real lock is looked up; while it is locked, twice a second until it is free.
+-- Junk stays grey (Baganator's own setting).
+-------------------------------------------------------------------------------
+local RECHECK = 0.5
+local waiting, waitTimer = {}, false      -- [button] = true: grey, lock still on
+local clearing = false
+
+-- true / false = locked or not, nil = not a slot of the open bags or bank
+local function Locked(button)
+    local loc = button.BGR and button.BGR.itemLocation
+    local bag, slot = loc and loc.bagID, loc and loc.slotIndex
+    if not (bag and slot) then return nil end
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    return info and info.isLocked and true or false
+end
+
+local Recheck
+local function WaitFor(button)
+    waiting[button] = true
+    if waitTimer then return end
+    waitTimer = true
+    C_Timer.After(RECHECK, Recheck)
+end
+
+local function CheckGrey(button)
+    if clearing or not button.icon then return end
+    if button.BGR and button.BGR.persistIconGrey then waiting[button] = nil return end
+    local locked = Locked(button)
+    if locked == false then
+        waiting[button] = nil
+        button.BGR.blizzLocked = false
+        clearing = true
+        button.icon:SetDesaturated(false)
+        clearing = false
+    elseif locked then
+        WaitFor(button)
+    else
+        waiting[button] = nil
+    end
+end
+
+function Recheck()
+    waitTimer = false
+    local now = waiting
+    waiting = {}
+    for button in pairs(now) do
+        if button.icon and button.icon:IsDesaturated() then CheckGrey(button) end
+    end
+end
+
 local function SetupButton(button)
     if buttons[button] then return end
+    if button.icon then
+        hooksecurefunc(button.icon, "SetDesaturated", function(_, on)
+            if on then CheckGrey(button) end
+        end)
+        if button.icon:IsDesaturated() then CheckGrey(button) end
+    end
     local e = CreateFrame("Frame", nil, button)
     e:SetAllPoints()
     e:SetFrameLevel(button:GetFrameLevel() + 2)

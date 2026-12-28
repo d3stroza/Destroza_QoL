@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.48.1
+- Fixed (Baganator): item icons could stay grey long after a gear swap (e.g. dismounting with Mount Gear) or a bag sort. Baganator kept greying them from an outdated "locked" state on every refresh; the slot's real lock is checked now. Junk stays grey as set in Baganator.
+
 ## v1.48.0
 - New (General > GearScore): "Show GearScore beside the item level", on by default. EllesmereUI's average item level on the character sheet and in the inspect window now reads e.g. "61.63  ·  GS 812", the GearScore in its quality color.
 - Same formula as GearScoreLite, TacoTip and GearScore Forever (item level, quality and slot; enchants and gems don't count; hunter weapons weighted like there), so your number matches what other players see on you.
