@@ -1,5 +1,8 @@
 # Patch notes – Destroza QoL
 
+## v1.49.1
+- Removed: "Glimmer in combat (open world)" from v1.49.0. It did not light anything up during a fight in the game. Naowh's Glimmer works as before.
+
 ## v1.49.0
 - New (General > Glimmer (Naowh)): "Glimmer in combat (open world)", off by default. Naowh's Glimmer always stops in combat; with this it keeps lighting up herbs, ore, chests, quest objects and so on while you fight, with the effects, colors and categories set in Naowh. Not in dungeons, raids and battlegrounds.
 - In combat, NPCs and objects you could interact with can show a nameplate even if Glimmer does not light them: the game locks that setting during a fight. After combat everything is as Naowh sets it.

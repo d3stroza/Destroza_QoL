@@ -93,7 +93,6 @@ local DEFAULTS = {
     baga = { font = "Skin default", outline = "Outline", border = 0 }, -- Baganator: slot text font, quality border px (0 = skin)
     camWatch = { enabled = true, log = {} }, -- camera detective: who blocked right-click turning
     campfireHide = { maxLevel = true }, -- Naowh's Campfire reminder hidden on max-level characters
-    glimmerCombat = { enabled = false }, -- Naowh's Glimmer also in combat (open world only)
     dbmIconZoom = true,   -- DBM timer bar icons zoomed in (TexCoord 0.08)
     gearScore = { enabled = true }, -- GearScore beside EllesmereUI's average item level (character sheet, inspect)
     mountGear = { enabled = false, mountSet = "Mounted", desertSet = "Desert" }, -- ItemRack: mount set while riding, desert set in Desert zones
@@ -125,7 +124,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         -- account-wide settings profiles (Myslot strings etc. stay account data)
         DestrozaProfiles.Init({
             id = "qol", title = "Destroza QoL", addon = ADDON,
-            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "ahFavSync", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip", "duoLoot", "campfireHide", "glimmerCombat", "dbmIconZoom", "mountGear", "gearScore" },
+            keys = { "accept", "role", "loot", "bagworth", "junk", "gold", "rxpMacroGuard", "singleBuy", "ahFavSync", "minimap", "dpsSwap", "bgDeath", "bgRez", "profCd", "pullXP", "summon", "block", "itemNotesTooltip", "duoLoot", "campfireHide", "dbmIconZoom", "mountGear", "gearScore" },
         }, Destroza_QoLDB)
         -- money settings got an on/off switch: on if a value was set before
         local gold = Destroza_QoLDB.gold
@@ -181,7 +180,6 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Start("BaganatorLook.Init", ns.BaganatorLook and ns.BaganatorLook.Init)
         Start("BoHRoute.Init", ns.BoHRoute and ns.BoHRoute.Init)
         Start("CampfireHide.Init", ns.CampfireHide and ns.CampfireHide.Init)
-        Start("GlimmerCombat.Init", ns.GlimmerCombat and ns.GlimmerCombat.Init)
         Start("DBMIconZoom.Init", ns.DBMIconZoom and ns.DBMIconZoom.Init)
         Start("MountGear.Init", ns.MountGear and ns.MountGear.Init)
         Start("GearScore.Init", ns.GearScore and ns.GearScore.Init)
