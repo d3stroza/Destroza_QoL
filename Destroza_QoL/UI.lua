@@ -165,6 +165,17 @@ local function BuildGeneral(page)
         .. "Nothing in Naowh's settings changes; while Naowh's HUD Editor is unlocked they stay visible to move them.")
 
     L1.Space(10)
+    L1.Head("Glimmer (Naowh)")
+    L1.Check("Glimmer in combat (open world)", function() return ns.db.glimmerCombat.enabled end,
+        function(v) ns.db.glimmerCombat.enabled = v; if ns.GlimmerCombat then ns.GlimmerCombat.Update() end end,
+        "Naowh's Glimmer always stops in combat. With this it keeps lighting up herbs, ore, chests and so on while you "
+        .. "fight, with the effects and colors you set in Naowh. Not in dungeons, raids and battlegrounds. In combat, "
+        .. "NPCs and objects you could interact with can show a nameplate even if Glimmer does not light them. "
+        .. "Switched on during a fight it starts with the next one.")
+        :SetActiveWhen(function() return ns.GlimmerCombat and ns.GlimmerCombat.Available() end,
+            "Inactive: Naowh Forever's QoL module (Glimmer) is not loaded.")
+
+    L1.Space(10)
     L1.Head("Deadly Boss Mods")
     L1.Check("Zoom timer bar icons", function() return ns.db.dbmIconZoom ~= false end,
         function(v) ns.db.dbmIconZoom = v; if ns.DBMIconZoom then ns.DBMIconZoom.Update() end end,

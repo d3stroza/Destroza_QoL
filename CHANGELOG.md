@@ -1,5 +1,10 @@
 # Patch notes – Destroza QoL
 
+## v1.49.0
+- New (General > Glimmer (Naowh)): "Glimmer in combat (open world)", off by default. Naowh's Glimmer always stops in combat; with this it keeps lighting up herbs, ore, chests, quest objects and so on while you fight, with the effects, colors and categories set in Naowh. Not in dungeons, raids and battlegrounds.
+- In combat, NPCs and objects you could interact with can show a nameplate even if Glimmer does not light them: the game locks that setting during a fight. After combat everything is as Naowh sets it.
+- Lightweight: nothing runs out of combat. Nothing in Naowh's files or settings changes.
+
 ## v1.48.1
 - Fixed (Baganator): item icons could stay grey long after a gear swap (e.g. dismounting with Mount Gear) or a bag sort. Baganator kept greying them from an outdated "locked" state on every refresh; the slot's real lock is checked now. Junk stays grey as set in Baganator.
 
